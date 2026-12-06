@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拾光集 Lumo · 相册</title>
+<style>
+  :root { --bg:#faf4e9; --card:#fffdf9; --line:#eae0ce; --text:#33291d; --muted:#8c7e6d;
+          --accent:#b98a54; --accent-soft:#f7ecd9; --danger:#c96a5b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text);
+         font-family: "Segoe UI", "Microsoft YaHei", sans-serif; display: flex; min-height: 100vh; }
+
+  /* 侧边栏 */
+  nav { width: 200px; background: var(--card); border-right: 1px solid var(--line);
+        padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky;
+        top: 0; height: 100vh; }
+  .logo { font-size: 18px; font-weight: 700; color: var(--accent); padding: 0 12px 16px; }
+  .nav-item { padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px;
+              display: flex; align-items: center; gap: 10px; color: var(--text); border: none;
+              background: none; text-align: left; width: 100%; }
+  .nav-item:hover { background: var(--accent-soft); }
+  .nav-item.active { background: var(--accent); color: #fff; }
+  nav .spacer { flex: 1; }
+  .nav-stats { font-size: 12px; color: var(--muted); padding: 12px; border-top: 1px solid var(--line); }
+
+  main { flex: 1; padding: 24px 32px; max-width: 1300px; }
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .toolbar h2 { font-size: 20px; margin-right: auto; }
+  .search { padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px;
+            width: 240px; font-size: 14px; background: var(--card); }
+  .btn { padding: 8px 16px; border: 1px solid var(--line); background: var(--card);
+         border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.danger { color: var(--danger); border-color: var(--danger); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .chip { padding: 6px 12px; border-radius: 16px; border: 1px solid var(--line);
+          background: var(--card); cursor: pointer; font-size: 13px; }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  /* 月份选择面板（对齐 App：年份 chips + 12 月紧凑格） */
+  #month-panel { margin: 0 0 14px; }
+  #month-panel .year-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  /* 月格与下方照片格同宽同列数：auto-fill + minmax(150px,1fr)，铺满整行 */
+  #month-panel .m-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px; }
+  .m-cell { border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px;
+    text-align: center; cursor: pointer; background: var(--card); user-select: none; }
+  .m-cell b { display: block; font-size: 13px; font-weight: 600; }
+  .m-cell span { font-size: 11px; color: var(--muted); }
+  .m-cell.empty { opacity: .4; cursor: default; padding: 8px 4px; }  /* 覆盖全局 .empty 的 80px padding，防止空月格被撑高 */
+  .m-cell.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .m-cell.active b { color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .cell { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+          background: #f0e6d4; cursor: pointer; }
+  .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cell .video-badge { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.6);
+          color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+  .cell .fav { position: absolute; left: 6px; top: 6px; font-size: 14px; }
+  .empty { text-align: center; color: #9ca3af; padding: 80px 0; }
+
+  /* 相册卡片 */
+  .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .album-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+                overflow: hidden; cursor: pointer; position: relative; }
+  .album-card .cover { aspect-ratio: 1; background: #f0e6d4; display: flex; align-items: center;
+                justify-content: center; font-size: 40px; color: #c4c9d4; }
+  .album-card .cover img { width: 100%; height: 100%; object-fit: cover; }
+  .album-card .meta { padding: 10px 12px; }
+  .album-card .meta b { font-size: 14px; }
+  .album-card .meta span { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .album-card .del { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.55);
+              color: #fff; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer;
+              display: none; }
+  .album-card:hover .del { display: block; }
+
+  /* 加入相册清单 */
+  .album-pick-list { max-height: 300px; overflow-y: auto; margin: 4px 0 12px; }
+  .album-pick-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer;
+    background: var(--card); }
+  .album-pick-item:hover { border-color: #4a7dff; }
+  .album-pick-item .pick-mark { font-size: 16px; width: 22px; text-align: center; }
+  .album-pick-item .pick-name { flex: 1; }
+  .album-pick-item .pick-count { color: var(--muted); font-size: 12px; }
+
+  /* 地点卡片 */
+  .place-list { display: flex; flex-wrap: wrap; gap: 10px; }
+  .place-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+                padding: 14px 20px; cursor: pointer; }
+  .place-card b { font-size: 15px; }
+  .place-card span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .place-card .rename-btn { float: right; border: none; background: none; color: var(--muted);
+                cursor: pointer; font-size: 13px; padding: 0 0 0 10px; }
+  .place-card .rename-btn:hover { color: var(--accent); }
+  .place-country { flex-basis: 100%; border-bottom: 1px solid var(--line);
+                   padding: 14px 4px 6px; cursor: pointer; }
+  .place-country b { font-size: 16px; color: var(--text); }
+  .place-country span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .place-admin { flex-basis: 100%; border-bottom: 1px dashed var(--line);
+                 padding: 12px 4px 4px; cursor: pointer; }
+  .place-admin b { font-size: 14px; color: var(--accent); }
+  .place-admin span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+
+  /* 表格（设备/导入） */
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+          border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  th, td { padding: 12px 16px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; background: #fbf6ec; }
+  .prog-bar { height: 6px; background: var(--accent-soft); border-radius: 3px; overflow: hidden; width: 160px; }
+  .prog-bar > div { height: 100%; background: var(--accent); }
+
+  /* 对话框 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none;
+              align-items: center; justify-content: center; z-index: 200; }
+  .modal { background: var(--card); border-radius: 14px; padding: 24px; width: 420px;
+           max-width: 92vw; max-height: 80vh; overflow: auto; }
+  .modal h3 { margin-bottom: 14px; }
+  .modal label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .modal input[type=text], .modal select { width: 100%; padding: 9px 12px; border: 1px solid var(--line);
+           border-radius: 8px; font-size: 14px; }
+  .modal .radio-row { display: flex; gap: 16px; margin-top: 4px; font-size: 14px; }
+  .modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  /* 查看器 */
+  .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; z-index: 100; }
+  .viewer .stage { position: absolute; inset: 0 320px 0 0; display: flex; align-items: center;
+                   justify-content: center; }
+  .viewer img, .viewer video { max-width: 100%; max-height: 100%; }
+  /* 视频模式：舞台底部留白，避免视频原生控制条与底部操作按钮重叠 */
+  #viewer.video-mode .stage { inset: 0 320px 64px 0; }
+  .viewer .info-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 320px;
+                        background: #fff; padding: 20px; overflow: auto; }
+  .viewer .info-panel h3 { font-size: 15px; margin-bottom: 4px; word-break: break-all; }
+  .viewer .info-panel .row { display: flex; justify-content: space-between; padding: 7px 0;
+                             border-bottom: 1px solid var(--line); font-size: 13px; }
+  .viewer .info-panel .row b { color: var(--muted); font-weight: 500; }
+  .viewer .close { position: absolute; top: 14px; left: 16px; color: #fff; font-size: 26px;
+            cursor: pointer; background: none; border: none; z-index: 10; }
+  .viewer .nav-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+            width: 46px; height: 46px; border: none; border-radius: 50%; cursor: pointer;
+            background: rgba(255,255,255,.14); color: #fff; font-size: 30px; line-height: 1; }
+  .viewer .nav-btn:hover { background: rgba(255,255,255,.3); }
+  .viewer .nav-btn.prev { left: 18px; }
+  .viewer .nav-btn.next { right: 340px; }
+  .form-row { display: flex; justify-content: space-between; align-items: center;
+              margin-bottom: 14px; font-size: 14px; }
+  .form-row input[type=number] { width: 80px; padding: 6px 10px; border: 1px solid var(--line);
+              border-radius: 8px; }
+  .folder-root { background: #fff; border: 1px solid var(--line); border-radius: 12px;
+                 padding: 14px; margin-bottom: 16px; }
+  .folder-card, .folder-sub { display: flex; align-items: center; gap: 10px;
+                 padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+  .folder-card { background: var(--bg, #faf4e9); margin-bottom: 8px; }
+  .folder-card:hover, .folder-sub:hover { background: #f5ecdb; }
+  .folder-card .fi { font-size: 22px; }
+  .folder-card b { font-size: 15px; }
+  .folder-sub { padding-left: 40px; font-size: 14px; color: var(--muted); }
+  .folder-card .cnt, .folder-sub .cnt { margin-left: auto; font-size: 13px;
+                 color: var(--muted); }
+  .folder-card.cur, .folder-sub.cur { outline: 2px solid var(--accent); background: var(--accent-soft); }
+  /* 文件夹面包屑 */
+  .folder-crumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+                  font-size: 13px; margin-bottom: 12px; }
+  /* 人物卡片 */
+  .person-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                 gap: 16px; }
+  .person-card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+                 cursor: pointer; background: var(--panel); text-align: center; }
+  .person-card:hover { border-color: var(--accent); }
+  .person-card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .person-card .pname { padding: 8px 6px 2px; font-size: 14px; font-weight: 600;
+                        cursor: pointer; overflow: hidden; text-overflow: ellipsis;
+                        white-space: nowrap; }
+  .person-card .pname:hover { color: var(--accent); }
+  .person-card .pcnt { padding: 0 6px 10px; font-size: 12px; color: var(--muted); }
+  .person-card .phide { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,.55);
+                        color: #fff; border: none; border-radius: 6px; padding: 3px 8px;
+                        font-size: 11px; cursor: pointer; display: none; }
+  .person-card:hover .phide { display: block; }
+  .person-card .phide:hover { background: var(--accent); }
+  .person-card.is-hidden { opacity: .45; }
+  .person-card.is-hidden::after { content: "已隐藏"; position: absolute; top: 6px; left: 6px;
+                                  background: rgba(0,0,0,.6); color: #fff; font-size: 11px;
+                                  padding: 2px 8px; border-radius: 6px; }
+  .person-card { position: relative; }
+  .person-card.sel { outline: 3px solid var(--accent); border-radius: 12px; }
+  .person-card .pick { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px;
+                       border-radius: 50%; background: rgba(0,0,0,.55); color: #fff;
+                       font-size: 13px; line-height: 22px; text-align: center; display: none; }
+  .person-card:hover .pick { display: block; }
+  .person-card.sel .pick { display: block; background: var(--accent); }
+  .persons-merge-tip { font-size: 12px; color: var(--accent); margin-bottom: 12px;
+                       display: none; }
+  #ai-results { border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px;
+                margin-bottom: 18px; }
+  .ai-score { position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,.6);
+              color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 6px; }
+  .cell { position: relative; }
+  .crumb-link { color: var(--accent); cursor: pointer; }
+  .crumb-link:hover { text-decoration: underline; }
+  .crumb-sep { color: var(--muted); }
+  .crumb-cur { font-weight: 600; }
+  .viewer .actions { position: absolute; bottom: 18px; left: 24px; display: flex; gap: 10px; }
+  .viewer .actions button { background: rgba(255,255,255,.14); color: #fff; border: none;
+            padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .viewer .actions button:hover { background: rgba(255,255,255,.28); }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="logo">📷 拾光集 <span style="font-size:12px;opacity:.55">Lumo</span></div>
+  <button class="nav-item active" data-view="timeline">🕐 时间线</button>
+  <button class="nav-item" data-view="videos">🎬 视频</button>
+  <button class="nav-item" data-view="albums">📁 相册</button>
+  <button class="nav-item" data-view="folders">📂 文件夹</button>
+  <button class="nav-item" data-view="places">📍 地点</button>
+  <button class="nav-item" data-view="persons">👤 人物</button>
+  <button class="nav-item" data-view="hidden-view">🙈 隐藏</button>
+  <button class="nav-item" data-view="trash-view">🗑 回收站</button>
+  <div class="spacer"></div>
+  <button class="nav-item" data-view="manage">⚙️ 设置</button>
+  <div class="nav-stats" id="nav-stats"></div>
+  <button class="nav-item" onclick="showModal('reward-modal')">💝 支持作者</button>
+  <button class="nav-item" onclick="logout()">退出登录</button>
+  <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.6;padding:4px 0 8px" id="footer-ver">网页</div>
+</nav>
+
+<!-- 隐私空间解锁/设置密码 -->
+<div id="privacy-modal" class="modal-bg" style="display:none" onclick="if(event.target===this)hideModal('privacy-modal')">
+  <div class="modal" style="max-width:340px">
+    <h3 id="privacy-title">🔒 隐私空间</h3>
+    <p id="privacy-hint" style="font-size:13px;color:var(--muted);margin:6px 0 12px"></p>
+    <input type="password" id="privacy-pwd" placeholder="输入隐私密码" style="width:100%">
+    <input type="password" id="privacy-pwd2" placeholder="再输一遍确认" style="width:100%;margin-top:8px;display:none">
+    <p id="privacy-err" style="font-size:12px;color:#e57373;margin:6px 0;display:none"></p>
+    <div class="actions" style="justify-content:flex-end;margin-top:10px">
+      <button class="btn" onclick="hideModal('privacy-modal')">取消</button>
+      <button class="btn primary" id="privacy-go" onclick="privacySubmit()">解锁</button>
+    </div>
+  </div>
+</div>
+
+<!-- 支持作者（微信赞赏码） -->
+<div id="reward-modal" class="modal-bg" onclick="if(event.target===this)hideModal('reward-modal')">
+  <div class="modal" style="text-align:center">
+    <h3>💝 支持作者</h3>
+    <img src="/static/reward_wechat.png" alt="微信赞赏码"
+         style="width:260px;height:260px;object-fit:contain;border-radius:12px;background:#fff;padding:8px">
+    <p style="font-size:13px;color:var(--muted);margin:12px 0 4px">
+      用手机微信「扫一扫」直接扫屏幕上的二维码即可打赏 · 金额随意<br>
+      也可以右键图片另存后稍后扫码
+    </p>
+    <p style="font-size:11px;color:var(--muted);opacity:.75;margin:4px 0">
+      本码为Lumo作者本人微信赞赏码，任何其他以本码请求转账的行为均与本项目和作者无关。
+    </p>
+    <div class="actions" style="justify-content:center">
+      <button class="btn primary" onclick="hideModal('reward-modal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录 -->
+<div id="login" class="modal-bg" style="display:flex">
+  <div class="modal">
+    <h3>拾光集 Lumo 登录</h3>
+    <input type="password" id="pwd" placeholder="管理密码"
+           onkeydown="if(event.key==='Enter')login()">
+    <p style="font-size:12px;color:var(--muted);margin:6px 0 0">初始密码：photovault，登录后可在「设置 → 登录密码」修改</p>
+    <div class="actions"><button class="btn primary" onclick="login()">进入</button></div>
+  </div>
+</div>
+
+<main id="app" style="display:none">
+  <!-- 时间线 / 收藏 / 隐藏 共用 -->
+  <div id="view-timeline">
+    <div class="toolbar">
+      <h2 id="tl-title">时间线</h2>
+      <input class="search" id="search" placeholder="搜索文件名/地点/相机…（回车后下方显示 AI 语义匹配）"
+             onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="btn" onclick="clearSearch()">清除</button>
+      <button class="btn" id="export-btn" style="display:none" onclick="exportAlbum()">导出此相册</button>
+    </div>
+    <div id="folder-crumb" class="folder-crumb" style="display:none"></div>
+    <div class="filters" id="filters">
+      <span class="chip active" data-mt="">全部</span>
+      <span class="chip" data-mt="photo">照片</span>
+      <span class="chip" data-mt="video">视频</span>
+      <span id="place-chip"></span>
+    </div>
+    <!-- 月份选择面板（与 App 时间线一致：年份 chips + 12 月紧凑格） -->
+    <div id="month-panel" style="display:none"></div>
+    <div id="ai-results" style="display:none">
+      <h3 id="ai-head" style="margin:6px 0 10px; font-size:15px"></h3>
+      <div id="ai-grid" class="grid"></div>
+      <p id="ai-hint" style="font-size:12px;color:var(--muted)"></p>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" style="display:none"></div>
+  </div>
+
+  <!-- 相册 -->
+  <div id="view-albums" style="display:none">
+    <div class="toolbar">
+      <h2>相册</h2>
+      <button class="btn primary" onclick="showModal('album-modal')">＋ 新建相册</button>
+    </div>
+    <div id="album-grid" class="album-grid"></div>
+  </div>
+
+  <!-- 文件夹（按导入目录） -->
+  <div id="view-folders" style="display:none">
+    <div class="toolbar"><h2>文件夹</h2></div>
+    <div id="folder-list"></div>
+    <div id="folder-empty" class="empty" style="display:none">
+      还没有导入的文件夹 —— 在「管理」页导入后，这里会按目录结构展示。
+    </div>
+  </div>
+
+  <!-- 地点 -->
+  <div id="view-places" style="display:none">
+    <div class="toolbar"><h2>地点</h2></div>
+    <div class="place-list" id="place-list"></div>
+    <div id="place-empty" class="empty" style="display:none">
+      还没有带地点的照片。手机照片带 GPS 时会自动按城市归组。
+    </div>
+  </div>
+
+  <!-- 人物（AI 人脸聚类） -->
+  <div id="view-persons" style="display:none">
+    <div class="toolbar" id="persons-toolbar">
+      <h2 id="persons-title">人物</h2>
+      <button class="btn" id="persons-back" style="display:none" onclick="backToPersons()">← 所有人物</button>
+      <button class="btn" id="persons-split" style="display:none" onclick="splitCurrentPerson()">✂ 拆分此人物</button>
+      <button class="btn" id="persons-show-hidden" onclick="toggleHiddenPersons()">管理已隐藏</button>
+      <button class="btn" id="persons-merge" onclick="toggleMergeMode()">合并人物</button>
+      <button class="btn" id="persons-merge-go" style="display:none" onclick="mergeSelected()">合并所选 (0)</button>
+      <button class="btn" id="persons-merge-cancel" style="display:none" onclick="toggleMergeMode()">取消合并</button>
+    </div>
+    <div id="persons-merge-tip" class="persons-merge-tip">
+      合并模式：点选要合并的人物卡片（可多选），然后点上方「合并所选」。合并后照片最多的那个保留，所有人脸划归同一人物。
+    </div>
+    <p id="persons-hint" style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      AI 自动识别照片中的正脸并按相似度归组，全部在本机完成。点人物卡片查看 TA 的照片，点名字可改名。
+      想把几个人物合成一个：点上方「合并人物」→ 点选要合并的卡片（可多选）→ 点「合并所选」。
+    </p>
+    <div id="persons-recluster" style="font-size:12px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      人物拆得太碎或混了人？点「重新聚类」按当前阈值重划人物（阈值在 ⚙️ 设置 → AI 索引状态 里调）：
+      <button class="btn" onclick="reclusterPersons()">重新聚类</button>
+      <button class="btn" id="persons-rescan" onclick="rescanFaces()">重新识别人脸（过滤侧脸/背影）</button>
+      <span id="persons-rescan-progress" style="color:var(--accent)"></span>
+    </div>
+    <div id="person-grid" class="person-grid"></div>
+    <div id="person-detail" style="display:none">
+      <div id="person-assets" class="grid"></div>
+    </div>
+    <div id="persons-empty" class="empty" style="display:none">还没有识别出人脸 —— AI 索引进行中，稍后刷新看看</div>
+  </div>
+
+  <!-- 回收站 -->
+  <div id="view-trash" style="display:none">
+    <div class="toolbar">
+      <h2>回收站</h2>
+      <button class="btn danger" onclick="emptyTrash()">清空回收站</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
+      删除的照片在这里保留 30 天，期间可随时恢复；30 天后自动清除索引记录（磁盘文件不会删除）。
+      要真正删除文件请打开照片后使用「🗑️ 删除照片文件」。
+    </p>
+    <div id="trash-grid" class="grid"></div>
+    <div id="trash-empty" class="empty" style="display:none">回收站是空的</div>
+  </div>
+
+  <!-- 管理 -->
+  <div id="view-manage" style="display:none">
+    <div class="toolbar">
+      <h2>文件夹导入</h2>
+      <button class="btn primary" onclick="showModal('import-modal')">＋ 导入本地文件夹</button>
+    </div>
+    <table id="import-table">
+      <thead><tr><th>路径</th><th>模式</th><th>进度</th><th>状态</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="toolbar" style="margin-top:32px">
+      <h2>已配对设备</h2>
+      <button class="btn" onclick="startPairing()">生成配对码</button>
+    </div>
+    <table id="device-table">
+      <thead><tr><th>设备名</th><th>平台</th><th>配对时间</th><th>上次同步</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="pair-code" style="display:none; margin-top:12px; background:var(--accent-soft);
+         border-radius:10px; padding:14px 18px; font-size:15px;">
+      配对码：<b id="pair-code-text" style="font-size:22px; letter-spacing:4px"></b>
+      <span style="color:var(--muted)">（10 分钟内有效，手机端输入即可配对）</span>
+    </div>
+
+    <!-- 偏好设置（原「设置」弹窗合并至此） -->
+    <div class="toolbar" style="margin-top:32px">
+      <h2>偏好设置</h2>
+    </div>
+    <div style="max-width:420px">
+      <div class="form-row">
+        <label style="margin:0">幻灯片间隔（秒）</label>
+        <input type="number" id="set-interval" min="1" max="120" value="5">
+      </div>
+      <div class="form-row">
+        <label style="margin:0"><input type="checkbox" id="set-skipvideo"> 幻灯片自动跳过视频</label>
+      </div>
+      <div class="form-row">
+        <label style="margin:0"><input type="checkbox" id="set-loop"> 幻灯片循环播放</label>
+      </div>
+      <div class="form-row" style="margin-top:6px; padding-top:12px; border-top:1px solid var(--line)">
+        <label style="margin:0"><input type="checkbox" id="set-autoscan"> 定时检查导入文件夹变化</label>
+      </div>
+      <div class="form-row">
+        <label style="margin:0">检查间隔（分钟）</label>
+        <input type="number" id="set-scaninterval" min="5" max="1440" value="60">
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:6px">
+        开启后服务端会按间隔自动重扫导入的本地文件夹：新文件自动入库，未变化的文件秒过，不重算哈希。
+      </p>
+      <div class="form-row" style="margin-top:6px; padding-top:12px; border-top:1px solid var(--line)" id="row-autostart">
+        <label style="margin:0"><input type="checkbox" id="set-autostart"> 开机自动启动拾光集服务</label>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:6px">
+        开机后服务在后台运行（系统托盘有小图标），手机 App 和浏览器直接可用；关闭则需手动启动。
+      </p>
+
+      <!-- 备份存储位置 -->
+      <h3 style="margin-top:28px">💾 备份存储位置</h3>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8">
+        手机备份的照片/视频保存到这里（按 年\月 目录组织）。修改后仅对新备份生效，
+        历史照片仍从原位置读取、显示不受影响。
+      </p>
+      <div class="form-row" style="margin-top:8px">
+        <label style="margin:0">当前：<span id="set-storage-cur" style="color:var(--text)">…</span></label>
+      </div>
+      <div class="form-row" style="margin-top:6px">
+        <input type="text" id="set-storage-path" placeholder="例如 D:\Photos（不填 = 不修改）" style="width:250px">
+        <button class="btn" style="font-size:12px" onclick="resetStorageRoot()">恢复默认</button>
+      </div>
+      <p id="set-storage-msg" style="font-size:12px;color:var(--muted);margin-top:6px"></p>
+
+      <!-- 登录密码 -->
+      <h3 style="margin-top:28px">🔑 登录密码</h3>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8">
+        修改打开拾光集网页/登录取用的管理密码。初始密码为 photovault，建议首次使用后立即修改。
+      </p>
+      <div class="form-row" style="margin-top:8px">
+        <label id="login-pwd-label" style="margin:0">状态检查中…</label>
+      </div>
+      <div class="form-row" style="margin-top:6px">
+        <input type="password" id="set-login-old" placeholder="原密码" style="width:160px">
+        <input type="password" id="set-login-new" placeholder="新密码（至少 4 位）" style="width:200px">
+        <button class="btn" onclick="saveLoginPwd()">修改密码</button>
+      </div>
+
+      <!-- 隐私空间 -->
+      <h3 style="margin-top:28px">🔒 隐私空间</h3>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8">
+        给「隐藏的照片/人物」加一道独立密码：访问或解除隐藏都需要先输入。
+        与登录密码分开，家人共用登录密码时也看不到隐藏内容。
+      </p>
+      <div class="form-row" style="margin-top:8px">
+        <label id="privacy-status-label" style="margin:0">状态检查中…</label>
+      </div>
+      <div class="form-row" style="margin-top:6px">
+        <input type="password" id="set-privacy-old" placeholder="原隐私密码（修改时填）" style="width:200px;display:none">
+        <input type="password" id="set-privacy-new" placeholder="新隐私密码（至少 4 位）" style="width:200px">
+        <button class="btn" onclick="savePrivacyPwd()">修改密码</button>
+      </div>
+
+      <!-- AI 索引状态 -->
+      <h3 style="margin-top:28px">🤖 AI 索引状态</h3>
+      <p id="ai-status-text" style="font-size:13px; color:var(--muted); line-height:1.8">
+        加载中…</p>
+      <div class="form-row" style="margin-top:10px; padding-top:12px; border-top:1px solid var(--line)">
+        <label style="margin:0">人脸聚类阈值（越小合并越激进、人物越少）</label>
+        <input type="number" id="set-cluster" step="0.01" min="0.25" max="0.6" value="0.30" style="width:80px">
+      </div>
+      <div class="form-row">
+        <label style="margin:0">人物最少照片数（少于该数的聚类不单独列出）</label>
+        <input type="number" id="set-minphotos" min="1" max="100" value="5" style="width:80px">
+      </div>
+      <div class="form-row">
+        <label style="margin:0">AI 搜图最多显示张数（关联度低的结果会自动少显示）</label>
+        <input type="number" id="set-ailimit" min="4" max="200" value="24" style="width:80px">
+      </div>
+      <p style="font-size:12px; color:var(--muted); line-height:1.6">
+        「人物最少照片数」保存后立即生效（人物列表实时过滤，历史数据同样生效，无需重新聚类）；
+        聚类阈值要按新值重新划分现有人物，到「人物」页点「重新聚类」。
+        已命名的人物不受「最少照片数」限制。聚类阈值建议 0.28~0.36。
+      </p>
+      <p style="font-size:12px; color:var(--muted); line-height:1.6">
+        全部在本机 CPU 完成：CLIP 语义向量用于「食物 / 狗」这类自然语言搜索；
+        人脸自动聚类到「人物」页。索引在后台自动进行，新照片会自动加入。
+      </p>
+
+      <div class="actions" style="justify-content:flex-start; margin-top:20px">
+        <button class="btn primary" onclick="saveSettings()">保存设置</button>
+        <span id="set-saved" style="color:var(--muted); font-size:13px; display:none">已保存 ✓</span>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px">
+        上面的偏好、AI 索引、备份存储位置改动都在点「保存设置」后统一生效；修改密码按各区块的「修改密码」按钮单独执行。
+      </p>
+    </div>
+  </div>
+</main>
+
+<!-- 新建相册 -->
+<div id="album-modal" class="modal-bg">
+  <div class="modal">
+    <h3>新建相册</h3>
+    <input type="text" id="album-name" placeholder="相册名称">
+    <div class="actions">
+      <button class="btn" onclick="hideModal('album-modal')">取消</button>
+      <button class="btn primary" onclick="createAlbum()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 地点改名/合并/清除 -->
+<div id="place-modal" class="modal-bg" style="display:none" onclick="if(event.target===this)hideModal('place-modal')">
+  <div class="modal">
+    <h3 id="place-modal-title">修正地点</h3>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 4px" id="place-modal-hint"></p>
+    <label>新的地点名（与已有城市同名会自动合并分组；清空则删除这组照片的地点标注）</label>
+    <input type="text" id="place-modal-input" placeholder="如：亚历山大港">
+    <div class="actions">
+      <button class="btn" style="margin-right:auto;color:var(--danger)" onclick="clearPlaceGroup()">🗑 清除地点</button>
+      <button class="btn" onclick="hideModal('place-modal')">取消</button>
+      <button class="btn primary" onclick="savePlaceRename()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入文件夹 -->
+<div id="import-modal" class="modal-bg">
+  <div class="modal">
+    <h3>导入本地文件夹加入图库</h3>
+    <label>文件夹路径（如 D:\Photos\2025旅行）</label>
+    <input type="text" id="import-path" placeholder="D:\Photos">
+    <label>导入模式</label>
+    <div class="radio-row">
+      <label style="display:flex;align-items:center;gap:6px;color:var(--text)">
+        <input type="radio" name="import-mode" value="in_place" checked> 原地索引（文件不动）
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;color:var(--text)">
+        <input type="radio" name="import-mode" value="adopt"> 收编入库
+      </label>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">
+      导入时会自动做内容哈希去重：与图库中已有的重复文件只建引用，不占额外空间。
+    </p>
+    <div class="actions">
+      <button class="btn" onclick="hideModal('import-modal')">取消</button>
+      <button class="btn primary" onclick="startImport()">开始导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 加入相册（多选清单：收藏是内置相册，固定第一项；点击相册名即加入/移除） -->
+<div id="add-album-modal" class="modal-bg">
+  <div class="modal">
+    <h3>❤️ 加入相册</h3>
+    <div id="add-album-list" class="album-pick-list"></div>
+    <div class="actions">
+      <button class="btn primary" onclick="hideModal('add-album-modal')">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 大图查看 -->
+<div id="viewer" class="viewer">
+  <button class="close" onclick="closeViewer()">✕</button>
+  <button class="nav-btn prev" onclick="stepViewer(-1)">‹</button>
+  <button class="nav-btn next" onclick="stepViewer(1)">›</button>
+  <div class="stage" id="viewer-stage"></div>
+  <div class="info-panel" id="info-panel"></div>
+  <div class="actions" id="viewer-actions"></div>
+</div>
+
+<script>
+let token = sessionStorage.getItem("pv_token") || "";
+/* 「收藏」是系统内置相册（固定虚拟 id），在相册列表固定第一位；不能删除 */
+const FAV_ALBUM_ID = "__favorites__";
+let state = { view: "timeline", mediaType: "", month: "", cursor: null,
+              city: "", admin: "", country: "", q: "", currentAlbumId: null, albumName: "",
+              currentFolder: null, folderName: "", folderRoot: null, currentAsset: null,
+              currentPersonId: null };
+
+/* ---------- 基础 ---------- */
+async function api(path, opts = {}) {
+  const unlockToken = sessionStorage.getItem("privacyToken");
+  const res = await fetch(path, { ...opts,
+    headers: { ...(opts.headers||{}), Authorization: "Bearer " + token,
+               ...(unlockToken ? {"X-Unlock-Token": unlockToken} : {}),
+               ...(opts.body ? {"Content-Type":"application/json"} : {}) } });
+  if (res.status === 401) { showLogin(); throw new Error("unauthorized"); }
+  if (res.status === 423) { openPrivacyGate(); throw new Error("privacy locked"); }
+  if (!res.ok) throw new Error((await res.text().catch(()=>"")) || res.statusText);
+  const ct = res.headers.get("content-type") || "";
+  return ct.includes("json") ? res.json() : res;
+}
+const jpost = (p, body) => api(p, { method: "POST", body: JSON.stringify(body||{}) });
+const jput  = (p, body) => api(p, { method: "PUT",  body: JSON.stringify(body||{}) });
+const jdel  = (p) => api(p, { method: "DELETE" });
+const $ = id => document.getElementById(id);
+
+/* ---------- 隐私空间门禁 ----------
+   隐藏的照片/人物受独立密码保护。解锁令牌存 sessionStorage（关标签页即失效，
+   服务端令牌 30 分钟过期）。未设置密码时首次进入引导设置。 */
+let privacyGateDone = null;   // 解锁成功后的回调
+
+function privacyUnlocked() { return !!sessionStorage.getItem("privacyToken"); }
+
+async function openPrivacyGate(onDone) {
+  privacyGateDone = onDone || null;
+  let prot = true;
+  try { prot = (await api("/api/system/privacy-status")).privacy_protected; } catch {}
+  const setting = !prot;   // 未设密码 → 引导设置
+  $("privacy-title").textContent = setting ? "🔒 设置隐私密码" : "🔒 隐私空间已锁定";
+  $("privacy-hint").textContent = setting
+    ? "首次使用：设置一个独立于登录密码的隐私密码，用于访问隐藏的照片和人物。"
+    : "隐藏的照片和人物受隐私密码保护，输入后可访问 30 分钟。";
+  $("privacy-pwd").value = ""; $("privacy-pwd2").value = "";
+  $("privacy-pwd").placeholder = setting ? "设置隐私密码（至少 4 位）" : "输入隐私密码";
+  $("privacy-pwd2").style.display = setting ? "block" : "none";
+  $("privacy-go").textContent = setting ? "设置并解锁" : "解锁";
+  $("privacy-err").style.display = "none";
+  showModal("privacy-modal");
+  setTimeout(() => $("privacy-pwd").focus(), 50);
+}
+
+async function privacySubmit() {
+  const pwd = $("privacy-pwd").value.trim();
+  const err = $("privacy-err");
+  err.style.display = "none";
+  const setting = $("privacy-pwd2").style.display !== "none";
+  try {
+    if (setting) {
+      if (pwd.length < 4) { err.textContent = "密码至少 4 位"; err.style.display = "block"; return; }
+      if (pwd !== $("privacy-pwd2").value.trim()) { err.textContent = "两次输入不一致"; err.style.display = "block"; return; }
+      await jpost("/api/system/privacy-password", { password: pwd });
+    }
+    const r = await jpost("/api/system/privacy/unlock", { password: pwd });
+    if (r.token) sessionStorage.setItem("privacyToken", r.token);
+    hideModal("privacy-modal");
+    const done = privacyGateDone; privacyGateDone = null;
+    if (done) done();
+  } catch (e) {
+    err.textContent = e.message || "验证失败";
+    err.style.display = "block";
+  }
+}
+["privacy-pwd", "privacy-pwd2"].forEach(id =>
+  $(id).addEventListener("keydown", e => { if (e.key === "Enter") privacySubmit(); }));
+
+function showLogin() { $("login").style.display = "flex"; }
+function logout() { sessionStorage.clear(); location.reload(); }
+
+async function login() {
+  try {
+    const r = await fetch("/api/system/login", { method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ password: $("pwd").value }) });
+    if (!r.ok) { alert("密码错误"); return; }
+    token = (await r.json()).token;
+    sessionStorage.setItem("pv_token", token);
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    boot();
+  } catch (e) { alert("登录失败: " + e.message); }
+}
+
+/* ---------- 导航 ---------- */
+document.querySelectorAll(".nav-item[data-view]").forEach(el =>
+  el.addEventListener("click", () => {
+    window.scrollTo({ top: 0 });   // 切菜单回到页面顶部（否则滚动到中部切菜单还停在原地）
+    state.currentAlbumId = null;   // 从导航进入时间线 = 退出相册详情
+    state.currentFolder = null;    // 同时退出文件夹浏览
+    state.currentPersonId = null;  // 退出人物详情
+    // 清理搜索/筛选残留：搜索词、AI 结果、地点、月份都随菜单切换重置，
+    // 否则切到任何菜单显示的还是上次搜索的内容
+    $("search").value = "";
+    state.q = ""; state.city = ""; state.admin = ""; state.country = ""; state.month = "";
+    $("place-chip").innerHTML = "";
+    $("ai-results").style.display = "none";
+    if (el.dataset.view === "hidden-view" && !privacyUnlocked()) {
+      openPrivacyGate(() => switchView("hidden-view"));   // 隐藏内容先过隐私门禁
+      return;
+    }
+    switchView(el.dataset.view);
+  }));
+
+function switchView(v) {
+  state.view = v;
+  document.querySelectorAll(".nav-item[data-view]").forEach(el =>
+    el.classList.toggle("active", el.dataset.view === v));
+  ["timeline","albums","places","manage","trash","folders","persons"].forEach(x =>
+    $("view-" + x).style.display = "none");
+  if (v === "hidden-view") {
+    // 隐藏是独立视图：清掉文件夹与相册过滤上下文，否则会沿用上次的
+    // folder-assets / 相册查询（这个接口不认 hidden 参数）
+    state.currentFolder = null; state.folderName = ""; state.folderRoot = null;
+    state.currentAlbumId = null; state.albumName = "";
+    $("view-timeline").style.display = "block";
+    $("folder-crumb").style.display = "none";
+    $("export-btn").style.display = "none";
+    reloadGrid();
+  } else if (v === "videos") {
+    // 视频独立菜单（与 App 视频页一致）：复用时间线布局，固定只看视频
+    $("view-timeline").style.display = "block";
+    $("folder-crumb").style.display = "none";
+    $("export-btn").style.display = "none";
+    $("filters").style.display = "none";   // App 视频页也没有类型筛选
+  } else if (v === "trash-view") {
+    $("view-trash").style.display = "block";
+  } else {
+    $("view-" + v).style.display = "block";
+    if (v !== "persons") $("filters").style.display = "flex";   // 恢复类型筛选
+  }
+  if (v === "timeline") {
+    $("tl-title").textContent = state.currentFolder ? "📂 " + (state.folderName || "")
+      : state.currentAlbumId === FAV_ALBUM_ID ? "❤️ 收藏"
+      : state.currentAlbumId ? "📁 " + (state.albumName || "") : "时间线";
+    $("export-btn").style.display = state.currentAlbumId ? "inline-block" : "none";
+    renderFolderCrumb();
+    reloadGrid();
+  }
+  if (v === "videos") {
+    $("tl-title").textContent = "🎬 视频";
+    reloadGrid();
+  }
+  if (v === "hidden-view") { $("tl-title").textContent = "隐藏的照片";
+    $("export-btn").style.display = "none"; reloadGrid(); }
+  if (v === "timeline" || v === "videos") loadMonths();   // 月份面板只在时间线/视频显示
+  else $("month-panel").style.display = "none";
+  if (v === "albums") loadAlbums();
+  if (v === "folders") loadFolders();
+  if (v === "places") loadPlaces();
+  if (v === "persons") loadPersons();
+  if (v === "manage") { loadImports(); loadDevices(); populateSettings(); startAiStatusPoll(); }
+  else stopAiStatusPoll();
+  if (v === "trash-view") loadTrash();
+}
+
+async function boot() {
+  // 左下角版本号从服务端实时读取（不再写死，避免升级后显示旧版本造成误会）
+  api("/api/system/health").then(h => {
+    $("footer-ver").textContent = "网页 v" + (h.version || "?");
+  }).catch(() => {});
+  loadStats(); switchView("timeline");
+}
+
+async function loadStats() {
+  const s = await api("/api/system/stats");
+  const gb = n => (n / 1024**3).toFixed(1);
+  $("nav-stats").innerHTML =
+    `${s.photos} 张照片 · ${s.videos} 个视频<br>共 ${gb(s.total_size_bytes)} GB · 磁盘剩 ${gb(s.disk_free_bytes)} GB`;
+}
+
+/* ---------- 时间线网格 ---------- */
+let reqSeq = 0;          // 请求代际号：切换视图后，旧视图的迟到响应一律丢弃
+let loadingPage = false; // 防止无限滚动并发重复加载
+
+async function reloadGrid() {
+  const gen = ++reqSeq;
+  state.cursor = null;
+  loadingPage = false;
+  $("grid").innerHTML = "";
+  await loadPage(gen);
+}
+
+function currentQuery() {
+  const p = new URLSearchParams();
+  if (state.view === "videos") p.set("media_type", "video");   // 视频菜单：固定只看视频
+  else if (state.mediaType) p.set("media_type", state.mediaType);
+  if (state.month) p.set("month", state.month);
+  if (state.city) p.set("city", state.city);
+  if (state.admin) p.set("admin", state.admin);
+  if (state.country) p.set("country", state.country);
+  if (state.q) p.set("q", state.q);
+  if (state.view === "hidden-view") p.set("hidden", "true");
+  if (state.cursor) p.set("cursor", state.cursor);
+  return p;
+}
+
+async function loadPage(gen) {
+  if (gen !== undefined && gen !== reqSeq) return;
+  let data;
+  try {
+    if (state.currentFolder) {
+      data = await api("/api/library/folder-assets?path=" +
+        encodeURIComponent(state.currentFolder) + "&" + currentQuery());
+    } else if (state.currentAlbumId) {
+      data = await api("/api/library/albums/" + state.currentAlbumId + "/assets?" + currentQuery());
+    } else {
+      data = await api("/api/library/timeline?" + currentQuery());
+    }
+  } catch (e) {
+    if (gen === reqSeq) { $("empty").textContent = "加载失败：" + e.message;
+      $("empty").style.display = "block"; }
+    return;
+  }
+  if (gen !== undefined && gen !== reqSeq) return; // 响应到达时视图已切换 → 丢弃
+  const grid = $("grid");
+  $("empty").style.display = data.items.length ? "none" : "block";
+  $("empty").textContent = state.view === "hidden-view" ? "没有隐藏的照片"
+    : state.currentAlbumId === FAV_ALBUM_ID ? "还没有收藏，点开照片按 ❤ 收藏"
+    : state.view === "videos" ? "还没有视频 —— 手机拍摄的视频会随照片一起备份到这里"
+    : state.mediaType === "video" ? "这个时间段还没有视频"
+    : "还没有照片 —— 在手机上配对备份，或在「管理」页导入本地文件夹";
+  for (const a of data.items) grid.appendChild(makeCell(a));
+  state.cursor = data.next_cursor;
+}
+
+function makeCell(a) {
+  if (a.media_type === "video") viewerVideoIds.add(a.id);
+  const div = document.createElement("div");
+  div.className = "cell";
+  div.dataset.id = a.id;
+  div.onclick = () => openViewer(a.id);
+  const img = `<img loading="lazy" src="/api/library/assets/${a.id}/thumbnail" alt="">`;
+  const badge = a.media_type === "video"
+    ? `<span class="video-badge">${a.duration_s ? "▶ " + fmtDur(a.duration_s) : "▶ 视频"}</span>` : "";
+  const fav = a.favorite ? `<span class="fav">❤️</span>` : "";
+  div.innerHTML = img + badge + fav;
+  return div;
+}
+
+function fmtDur(s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return m ? `${m}:${String(r).padStart(2, "0")}` : `0:${String(r).padStart(2, "0")}`;
+}
+
+document.getElementById("filters").addEventListener("click", e => {
+  if (!e.target.dataset.mt) return;
+  document.querySelectorAll("#filters .chip").forEach(c => c.classList.remove("active"));
+  e.target.classList.add("active");
+  state.mediaType = e.target.dataset.mt;
+  state.month = ""; reloadGrid();
+  loadMonths();   // 月份数量随类型筛选联动（与 App 一致）
+});
+
+/* ---------- 月份选择面板（对齐 App 时间线：年份 chips + 12 月紧凑格） ---------- */
+let monthData = [];   // 当前筛选下的 [{month, count}]
+let monthYear = "";   // 面板当前展示的年份
+
+function monthsQuery() {
+  // 视频菜单强制 video；时间线跟随类型筛选 chips
+  if (state.view === "videos") return "?media_type=video";
+  if (state.mediaType) return "?media_type=" + encodeURIComponent(state.mediaType);
+  return "";
+}
+
+function monthPanelVisible() {
+  // 只在纯时间线（无地点/文件夹/相册/搜索上下文）和视频菜单显示，
+  // 地点/搜索等视图保持原来的样子，不出现月份选择
+  if (state.view === "videos") return true;
+  if (state.view !== "timeline") return false;
+  return !state.city && !state.currentFolder && !state.currentAlbumId && !state.q;
+}
+
+async function loadMonths() {
+  const show = monthPanelVisible();
+  $("month-panel").style.display = show ? "block" : "none";
+  if (!show) return;
+  try {
+    monthData = await api("/api/library/months" + monthsQuery());
+    const years = [...new Set(monthData.map(m => m.month.slice(0, 4)))];
+    if (!monthYear || !years.includes(monthYear)) monthYear = years[0] || "";
+    renderMonthPanel();
+  } catch (e) { /* 月份面板失败不阻塞主网格 */ }
+}
+
+function renderMonthPanel() {
+  const panel = $("month-panel");
+  if (!monthData.length) { panel.innerHTML = ""; return; }
+  const years = [...new Set(monthData.map(m => m.month.slice(0, 4)))];
+  const yearHtml = years.map(y =>
+    `<span class="chip ${y === monthYear ? "active" : ""}" onclick="pickYear('${y}')">${y} 年</span>`).join("");
+  const cnt = Object.fromEntries(monthData.map(m => [m.month, m.count]));
+  const cells = [];
+  for (let mm = 1; mm <= 12; mm++) {
+    const key = `${monthYear}-${String(mm).padStart(2, "0")}`;
+    const c = cnt[key] || 0;
+    cells.push(`<div class="m-cell ${c ? "" : "empty"} ${state.month === key ? "active" : ""}"
+      ${c ? `onclick="pickMonth('${key}')"` : ""}><b>${mm} 月</b><span>${c ? c + " 张" : "—"}</span></div>`);
+  }
+  panel.innerHTML = `<div class="year-chips">${yearHtml}</div><div class="m-grid">${cells.join("")}</div>`;
+}
+
+function pickYear(y) { monthYear = y; renderMonthPanel(); }
+
+function pickMonth(m) {
+  state.month = (state.month === m ? "" : m);
+  renderMonthPanel();
+  reloadGrid();
+}
+
+function doSearch() { state.q = $("search").value.trim(); reloadGrid(); loadMonths(); aiSearch(state.q); }
+function clearSearch() { $("search").value = ""; state.q = ""; state.city = ""; state.admin = ""; state.country = "";
+  $("place-chip").innerHTML = ""; $("ai-results").style.display = "none"; reloadGrid(); loadMonths(); }
+
+/* ---------- AI 语义搜索 ---------- */
+async function aiSearch(q) {
+  const box = $("ai-results"), grid = $("ai-grid");
+  if (!q) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  $("ai-head").textContent = `🤖 AI 语义匹配「${q}」`;
+  grid.innerHTML = `<span style="color:var(--muted);font-size:13px">AI 匹配中…</span>`;
+  try {
+    const r = await api("/api/library/search-ai?q=" + encodeURIComponent(q));
+    if (state.q !== q) return;   // 搜索词已变，丢弃过期结果
+    grid.innerHTML = "";
+    $("ai-hint").textContent = r.items.length
+      ? "按 AI 理解的画面内容匹配（相似度从高到低），与上面的文件名搜索结果相互独立。"
+      : (r.indexed === false ? "AI 索引还没跑完，稍后再试。" : "没有语义匹配的照片，换个说法试试。");
+    for (const a of r.items) {
+      const cell = makeCell(a);
+      const s = document.createElement("span");
+      s.className = "ai-score";
+      s.textContent = Math.round(a.score * 100) + "%";
+      cell.appendChild(s);
+      grid.appendChild(cell);
+    }
+  } catch (e) {
+    $("ai-hint").textContent = "AI 搜索失败：" + (e.message || e);
+  }
+}
+
+/* ---------- 人物（人脸聚类） ---------- */
+let personsTimer = null;
+let showHiddenPersons = false;
+let mergeMode = false;
+const selPersons = new Set();
+
+async function loadPersons() {
+  stopPersonsPoll();
+  $("persons-title").textContent = showHiddenPersons ? "人物 · 已隐藏" : "人物";
+  $("persons-back").style.display = "none";
+  $("persons-split").style.display = "none";
+  $("person-grid").style.display = "grid";
+  $("person-detail").style.display = "none";
+  $("persons-hint").style.display = "block";
+  $("persons-hint").textContent = showHiddenPersons
+    ? "下面是已隐藏的人物（半透明显示）。点「恢复」取消隐藏；点「完成」返回正常列表。"
+    : "AI 自动识别照片中的人脸并按相似度归组，全部在本机完成。点人物卡片查看 TA 的照片，点名字可改名，悬停卡片右上角可隐藏。";
+  $("persons-show-hidden").textContent = showHiddenPersons ? "完成" : "管理已隐藏";
+  // 合并模式的按钮/提示显隐
+  $("persons-merge").style.display = (!mergeMode && !showHiddenPersons) ? "inline-block" : "none";
+  $("persons-merge-go").style.display = mergeMode ? "inline-block" : "none";
+  $("persons-merge-cancel").style.display = mergeMode ? "inline-block" : "none";
+  $("persons-show-hidden").style.display = mergeMode ? "none" : "inline-block";
+  $("persons-merge-tip").style.display = mergeMode ? "block" : "none";
+  $("persons-recluster").style.display = (!mergeMode && !showHiddenPersons) ? "flex" : "none";
+  api("/api/ai/status").then(s => {
+    $("persons-rescan").disabled = !!s.rescanning;
+    if (s.rescanning)
+      $("persons-rescan-progress").textContent = `识别中 ${s.rescan_done}/${s.rescan_total}`;
+  }).catch(() => {});
+  try {
+    const persons = await api("/api/persons" + (showHiddenPersons ? "?include_hidden=1" : ""));
+    const grid = $("person-grid");
+    grid.innerHTML = "";
+    const visible = persons.filter(p => showHiddenPersons || !p.hidden);
+    $("persons-empty").style.display = visible.length ? "none" : "block";
+    $("persons-empty").textContent = showHiddenPersons
+      ? (persons.some(p => p.hidden)
+          ? "没有已隐藏的人物"
+          : "还没有隐藏任何人物")
+      : "还没有识别出人脸 —— AI 索引进行中，稍后刷新看看";
+    for (const p of visible) {
+      const card = document.createElement("div");
+      card.className = "person-card" + (p.hidden ? " is-hidden" : "")
+        + (mergeMode && selPersons.has(p.id) ? " sel" : "");
+      card.dataset.pid = p.id;
+      const img = p.cover_face_id
+        ? `<img loading="lazy" src="/api/faces/${p.cover_face_id}/image" alt="">`
+        : `<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='32'%3E👤%3C/text%3E%3C/svg%3E">`;
+      card.innerHTML = img +
+        `<div class="pname" onclick="event.stopPropagation(); renamePerson('${p.id}', '${esc(p.name).replace(/'/g, "\\'")}')">${esc(p.name)}</div>
+         <div class="pcnt">${p.count} 张照片</div>
+         <button class="phide" onclick="event.stopPropagation(); hidePerson('${p.id}', ${p.hidden})">${p.hidden ? "恢复" : "隐藏"}</button>
+         <div class="pick">✓</div>`;
+      card.onclick = () => {
+        if (mergeMode) { toggleSelectPerson(p.id); }
+        else openPerson(p.id, p.name);
+      };
+      grid.appendChild(card);
+    }
+    // 索引进行中时轮询刷新人物列表
+    const st = await api("/api/ai/status");
+    if (st.image_done < st.image_total) personsTimer = setInterval(async () => {
+      const s2 = await api("/api/ai/status");
+      if (state.view === "persons" && !state.currentPersonId && s2.image_done >= s2.image_total)
+        loadPersons();
+    }, 8000);
+  } catch (e) {
+    $("persons-empty").textContent = "加载失败：" + (e.message || e);
+    $("persons-empty").style.display = "block";
+  }
+}
+
+function toggleMergeMode() {
+  mergeMode = !mergeMode;
+  selPersons.clear();
+  loadPersons();
+}
+
+function toggleSelectPerson(pid) {
+  selPersons.has(pid) ? selPersons.delete(pid) : selPersons.add(pid);
+  document.querySelectorAll("#person-grid .person-card").forEach(c =>
+    c.classList.toggle("sel", selPersons.has(c.dataset.pid)));
+  $("persons-merge-go").textContent = `合并所选 (${selPersons.size})`;
+}
+
+async function mergeSelected() {
+  if (selPersons.size < 2) { alert("请至少选择两个人物"); return; }
+  const name = prompt("合并后的人物名字（留空则保留照片最多的那个人物的现名）：", "");
+  if (name === null) return;   // 取消
+  await jpost("/api/persons/merge",
+              { person_ids: [...selPersons], target_name: name.trim() || null });
+  mergeMode = false;
+  selPersons.clear();
+  loadPersons();
+}
+
+async function reclusterPersons() {
+  if (!confirm("重新聚类会按设置页配置重新划分人物：\n· 少于「人物最少照片数」且未命名的碎簇不再单独列出\n· 已命名的人物名字会尽量保留\n· 手动合并过的人物会保持合并（在人物详情页可「拆分」）\n\n继续吗？")) return;
+  $("persons-empty").textContent = "重新聚类中，请稍候……";
+  $("persons-empty").style.display = "block";
+  try {
+    const r = await jpost("/api/persons/recluster", {});
+    alert(`完成：${r.faces} 张人脸重新聚成 ${r.clusters} 个人物（阈值 ${r.threshold}）`);
+  } catch (e) {
+    alert("重新聚类失败：" + (e.message || e));
+  }
+  loadPersons();
+}
+
+let rescanTimer = null;
+
+async function rescanFaces() {
+  if (!confirm("重新识别人脸会清空现有聚类，重扫全部照片（侧脸、歪头、背影、过小的脸不再识别），\n完成后按当前阈值自动重新聚类。约需几分钟，期间可以继续使用其他页面。\n\n继续吗？")) return;
+  try {
+    await jpost("/api/persons/rescan-faces", {});
+  } catch (e) {
+    alert("启动重扫失败：" + (e.message || e));
+    return;
+  }
+  $("persons-rescan").disabled = true;
+  rescanTimer = setInterval(async () => {
+    try {
+      const s = await api("/api/ai/status");
+      if (!s.rescanning) {
+        clearInterval(rescanTimer); rescanTimer = null;
+        $("persons-rescan").disabled = false;
+        $("persons-rescan-progress").textContent = "";
+        if (s.rescan_error) alert("人脸重扫出错：" + s.rescan_error);
+        else alert(`人脸重扫完成：${s.faces_found} 张正脸 → ${s.persons} 个人物`);
+        if (state.view === "persons") loadPersons();
+        return;
+      }
+      $("persons-rescan-progress").textContent =
+        `识别中 ${s.rescan_done}/${s.rescan_total}`;
+    } catch (e) { /* 轮询失败忽略 */ }
+  }, 3000);
+}
+
+function toggleHiddenPersons() {
+  // 进入「管理已隐藏人物」需解锁隐私空间
+  if (!showHiddenPersons && !privacyUnlocked()) {
+    openPrivacyGate(() => { showHiddenPersons = true; loadPersons(); });
+    return;
+  }
+  showHiddenPersons = !showHiddenPersons;
+  loadPersons();
+}
+
+async function hidePerson(id, curHidden) {
+  // 人物隐藏只是收起列表项（照片不动、不进隐私空间），无需隐私密码
+  await jpost(`/api/persons/${id}/hide`, { hidden: !curHidden });
+  loadPersons();
+}
+
+function stopPersonsPoll() { if (personsTimer) { clearInterval(personsTimer); personsTimer = null; } }
+
+async function renamePerson(id, cur) {
+  const name = prompt("给这个人物起个名字：", cur);
+  if (name === null || !name.trim()) return;
+  await jpost(`/api/persons/${id}/rename`, { name: name.trim() });
+  if (state.currentPersonId === id) openPerson(id, name.trim());
+  else loadPersons();
+}
+
+async function openPerson(id, name) {
+  state.currentPersonId = id;
+  state.currentPersonName = name;
+  stopPersonsPoll();
+  $("persons-title").textContent = "👤 " + name;
+  $("persons-back").style.display = "inline-block";
+  $("persons-split").style.display = "inline-block";
+  $("person-grid").style.display = "none";
+  $("persons-hint").style.display = "none";
+  $("persons-empty").style.display = "none";
+  $("person-detail").style.display = "block";
+  ["persons-merge", "persons-merge-go", "persons-merge-cancel", "persons-show-hidden",
+   "persons-recluster"].forEach(id => $(id).style.display = "none");
+  $("persons-merge-tip").style.display = "none";
+  const grid = $("person-assets");
+  grid.innerHTML = "";
+  const items = await api(`/api/persons/${id}/assets`);
+  for (const a of items) grid.appendChild(makeCell(a));
+  if (!items.length) { $("persons-empty").textContent = "这个人物暂无照片";
+    $("persons-empty").style.display = "block"; }
+}
+
+async function splitCurrentPerson() {
+  const id = state.currentPersonId, name = state.currentPersonName || "此人物";
+  if (!confirm(`把「${name}」拆开：\n· 会按人脸特征把这个人物内部细分成几个人物\n· 照片最多的一块保留原名，其余自动命名\n· 拆分后可再用「合并人物」手动调整\n\n继续吗？`)) return;
+  try {
+    const r = await jpost(`/api/persons/${id}/split`, {});
+    alert(`拆分完成：分成 ${r.parts} 个人物（新增 ${r.new_persons} 个，原人物保留 ${r.kept_faces} 张脸）`);
+  } catch (e) {
+    alert("拆分失败：" + (e.message || e));
+    return;
+  }
+  loadPersons();
+}
+
+function backToPersons() {
+  state.currentPersonId = null;
+  state.currentPersonName = null;
+  $("persons-split").style.display = "none";
+  loadPersons();
+}
+
+/* ---------- 设置页：AI 索引状态 ---------- */
+let aiStatusTimer = null;
+
+async function refreshAiStatus() {
+  const st = await api("/api/ai/status");
+  const pct = st.image_total ? Math.round(st.image_done * 100 / st.image_total) : 100;
+  const m = st.models || {};
+  let txt = `图像向量：<b>${st.image_done} / ${st.image_total}</b>（${pct}%）`;
+  if (m.faces) txt += ` · 已检出人脸 ${st.faces_found} 个，聚类出 ${st.persons} 个人物`;
+  else txt += " · 人脸模型未就绪";
+  if (st.image_done < st.image_total)
+    txt += " · <span style='color:var(--accent)'>索引进行中…</span>（后台自动完成，不用等它）";
+  if (st.error) txt += `<br><span style="color:#e74c3c">异常：${esc(st.error)}</span>`;
+  $("ai-status-text").innerHTML = txt;
+  return st;
+}
+
+function startAiStatusPoll() {
+  refreshAiStatus();
+  stopAiStatusPoll();
+  aiStatusTimer = setInterval(() => {
+    refreshAiStatus().then(st => {
+      if (st.image_done >= st.image_total) stopAiStatusPoll();
+    }).catch(() => {});
+  }, 5000);
+}
+function stopAiStatusPoll() { if (aiStatusTimer) { clearInterval(aiStatusTimer); aiStatusTimer = null; } }
+
+/* ---------- 相册 ---------- */
+async function loadAlbums() {
+  const albums = await api("/api/library/albums");
+  const grid = $("album-grid");
+  grid.innerHTML = "";
+  for (const a of albums) {
+    const div = document.createElement("div");
+    div.className = "album-card";
+    div.onclick = () => openAlbum(a.id, a.name);
+    const isFav = a.id === FAV_ALBUM_ID;
+    const cover = a.cover_id
+      ? `<img src="/api/library/assets/${a.cover_id}/thumbnail">`
+      : `<div class="cover">${isFav ? "❤️" : "📁"}</div>`;
+    // 收藏是内置相册：没有删除按钮
+    const del = isFav ? "" :
+      `<button class="del" onclick="deleteAlbum(event,'${a.id}','${esc(a.name)}')">删除</button>`;
+    div.innerHTML = `${cover}<div class="meta"><b>${isFav ? "❤️ " : ""}${esc(a.name)}</b><span>${a.count} 项</span></div>${del}`;
+    grid.appendChild(div);
+  }
+}
+
+function openAlbum(id, name) {
+  state.currentAlbumId = id;
+  state.albumName = name;
+  switchView("timeline");   // switchView 会带上相册过滤只加载一次
+}
+
+async function exportAlbum() {
+  const res = await fetch(`/api/library/export?album_id=${state.currentAlbumId}`,
+    { headers: { Authorization: "Bearer " + token } });
+  if (!res.ok) { alert("导出失败"); return; }
+  const blob = await res.blob();
+  const aEl = document.createElement("a");
+  aEl.href = URL.createObjectURL(blob);
+  aEl.download = "lumo_album.zip";
+  aEl.click();
+}
+
+async function createAlbum() {
+  const name = $("album-name").value.trim();
+  if (!name) return;
+  await jpost("/api/library/albums", { name });
+  $("album-name").value = "";
+  hideModal("album-modal");
+  loadAlbums();
+}
+
+async function deleteAlbum(e, id, name) {
+  e.stopPropagation();
+  if (!confirm(`删除相册「${name}」？照片本身不会被删除。`)) return;
+  await jdel("/api/library/albums/" + id);
+  loadAlbums();
+}
+
+/* ---------- 文件夹视图 ---------- */
+function samePath(a, b) {
+  if (!a || !b) return false;
+  const norm = s => s.replace(/[\\/]+$/, "").toLowerCase();
+  return norm(a) === norm(b);
+}
+function isSubOf(child, root) {
+  if (!child || !root) return false;
+  const c = child.replace(/[\\/]+$/, "").toLowerCase();
+  const r = root.replace(/[\\/]+$/, "").toLowerCase();
+  return c.startsWith(r + "\\") || c.startsWith(r + "/");
+}
+async function loadFolders() {
+  const roots = await api("/api/library/folders");
+  const list = $("folder-list");
+  list.innerHTML = "";
+  $("folder-empty").style.display = roots.length ? "none" : "block";
+  for (const r of roots) {
+    const box = document.createElement("div");
+    box.className = "folder-root";
+    const card = document.createElement("div");
+    card.className = "folder-card" +
+      (samePath(r.path, state.currentFolder) ? " cur" : "");
+    card.innerHTML = `<span class="fi">📂</span><b>${esc(r.name)}</b>
+      <span class="cnt">${r.count} 张（含子目录）</span>`;
+    card.onclick = () => openFolder(r.path, r.name, r.path);
+    box.appendChild(card);
+    for (const s of r.subdirs) {
+      const sub = document.createElement("div");
+      sub.className = "folder-sub" +
+        (samePath(s.path, state.currentFolder) ? " cur" : "");
+      sub.innerHTML = `<span>📁 ${esc(s.rel)}</span><span class="cnt">${s.count} 张</span>`;
+      sub.onclick = () => openFolder(s.path, s.rel, r.path);
+      box.appendChild(sub);
+    }
+    list.appendChild(box);
+  }
+}
+function openFolder(path, name, rootPath) {
+  state.currentFolder = path;
+  state.folderName = name;
+  state.folderRoot = rootPath || null;
+  switchView("timeline");
+}
+/* 返回文件夹列表（也可点左侧「文件夹」菜单） */
+function backToFolders() {
+  state.currentFolder = null;
+  state.folderName = "";
+  state.folderRoot = null;
+  switchView("folders");
+}
+/* 返回上一级：子目录 → 其父目录；根目录 → 文件夹列表 */
+function goUpFolder() {
+  const cur = state.currentFolder, root = state.folderRoot;
+  if (!cur) return;
+  if (root && !samePath(cur, root) && isSubOf(cur, root)) {
+    let rel = cur.slice(root.replace(/[\\/]+$/, "").length)
+              .replace(/^[\\/]+/, "");
+    const segs = rel.split(/[\\/]+/).filter(Boolean);
+    if (segs.length > 1) {
+      const parentRel = segs.slice(0, -1);
+      openFolder(root + "\\" + parentRel.join("\\"),
+                 parentRel.join("/"), root);
+      return;
+    }
+  }
+  backToFolders();
+}
+/* 面包屑：📂 全部文件夹 / 根目录 / 子目录路径（每级可点击跳转） */
+function renderFolderCrumb() {
+  const el = $("folder-crumb");
+  if (!state.currentFolder) { el.style.display = "none"; el.innerHTML = ""; return; }
+  el.style.display = "flex";
+  const root = state.folderRoot;
+  let html = `<span class="crumb-link" onclick="backToFolders()">📂 全部文件夹</span>`;
+  if (root && !samePath(state.currentFolder, root) && isSubOf(state.currentFolder, root)) {
+    const rel = state.currentFolder.slice(root.replace(/[\\/]+$/, "").length)
+                .replace(/^[\\/]+/, "");
+    const segs = rel.split(/[\\/]+/).filter(Boolean);
+    const rootName = esc(root.split(/[\\/]/).filter(Boolean).pop() || root);
+    html += `<span class="crumb-sep">›</span>
+      <span class="crumb-link" onclick="openFolder(${jstr(root)}, ${jstr(
+        root.split(/[\\/]/).filter(Boolean).pop() || root)}, ${jstr(root)})">${rootName}</span>`;
+    let acc = root;
+    for (let i = 0; i < segs.length - 1; i++) {
+      acc += "\\" + segs[i];
+      html += `<span class="crumb-sep">›</span>
+        <span class="crumb-link" onclick="openFolder(${jstr(acc)}, ${jstr(
+          segs.slice(0, i + 1).join("/"))}, ${jstr(root)})">${esc(segs[i])}</span>`;
+    }
+    html += `<span class="crumb-sep">›</span><span class="crumb-cur">${esc(segs.at(-1))}</span>`;
+  } else {
+    html += `<span class="crumb-sep">›</span>
+      <span class="crumb-cur">${esc(state.folderName || "当前目录")}</span>`;
+  }
+  html += `<span class="crumb-sep">·</span>
+    <span class="crumb-link" onclick="goUpFolder()">← 返回上一级</span>`;
+  el.innerHTML = html;
+}
+/* 把字符串安全地内联到 onclick 的 JS 参数里 */
+function jstr(s) {
+  return "'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
+}
+
+/* ---------- 地点 ---------- */
+let _placesCache = [];   // [{city, admin, count}]
+let _editCity = "";
+async function loadPlaces() {
+  const places = await api("/api/library/places");
+  _placesCache = places;
+  const list = $("place-list");
+  list.innerHTML = "";
+  $("place-empty").style.display = places.length ? "none" : "block";
+  // 三级分组：国家 → 上一级区划 → 城市；无国家的为顶层散点
+  const byCountry = new Map();
+  for (const p of places) {
+    const c = p.country || "";
+    if (!byCountry.has(c)) byCountry.set(c, { country: p.country || "", count: 0, children: [] });
+    const g = byCountry.get(c); g.count += p.count; g.children.push(p);
+  }
+  const countries = [...byCountry.values()].sort((x, y) => y.count - x.count);
+  for (const g of countries) {
+    if (g.country) {   // 国家组头（点击看整个国家的照片）
+      const head = document.createElement("div");
+      head.className = "place-country";
+      head.onclick = () => { state.city = ""; state.admin = ""; state.country = g.country; state.month = "";
+        $("place-chip").innerHTML = `<span class="chip active" onclick="clearPlace()">🌍 ${esc(g.country)} ✕</span>`;
+        switchView("timeline"); };
+      head.innerHTML = `<b>🌍 ${esc(g.country)}</b><span>${g.count} 张</span>`;
+      list.appendChild(head);
+    }
+    renderPlaceGroup(g.children, list);
+  }
+}
+function renderPlaceGroup(items, list) {
+  // 区划（admin）→ 子地点；无 admin 的为组内顶级散点
+  const groups = new Map();
+  for (const p of items) {
+    const a = p.admin || "";
+    if (!groups.has(a)) groups.set(a, { admin: p.admin || "", count: 0, children: [] });
+    const g = groups.get(a); g.count += p.count; g.children.push(p);
+  }
+  // 顶级城市名恰是某区划名（加「市」后缀）时并入该区划组：济宁 → 济宁市组
+  const top = groups.get("");
+  if (top) {
+    for (const p of [...top.children]) {
+      const parent = groups.get(p.city + "市");
+      if (parent) {
+        parent.children.unshift(p); parent.count += p.count;
+        top.children.splice(top.children.indexOf(p), 1);
+      }
+    }
+    if (!top.children.length) groups.delete("");
+  }
+  const ordered = [...groups.values()].sort((x, y) => y.count - x.count);
+  for (const g of ordered) {
+    g.children.sort((a, b) => b.count - a.count);
+    if (g.admin) {   // 区划组头（点击看整个区划的照片）
+      const head = document.createElement("div");
+      head.className = "place-admin";
+      head.onclick = () => { state.city = ""; state.admin = g.admin; state.country = ""; state.month = "";
+        $("place-chip").innerHTML = `<span class="chip active" onclick="clearPlace()">📍 ${esc(g.admin)} ✕</span>`;
+        switchView("timeline"); };
+      head.innerHTML = `<b>📍 ${esc(g.admin)}</b><span>${g.count} 张</span>`;
+      list.appendChild(head);
+    }
+    for (const p of g.children) {
+      const div = document.createElement("div");
+      div.className = "place-card";
+      div.onclick = () => { state.city = p.city; state.admin = ""; state.country = ""; state.month = "";
+        $("place-chip").innerHTML = `<span class="chip active" onclick="clearPlace()">📍 ${esc(p.city)} ✕</span>`;
+        switchView("timeline"); };
+      div.innerHTML = `<button class="rename-btn" title="改名 / 合并 / 清除">✏️</button>`
+        + `<b>📍 ${esc(p.city)}</b><span>${p.count} 张</span>`;
+      div.querySelector(".rename-btn").onclick = (e) => { e.stopPropagation(); openPlaceModal(p.city); };
+      list.appendChild(div);
+    }
+  }
+}
+function openPlaceModal(city) {
+  const p = _placesCache.find(x => x.city === city); if (!p) return;
+  _editCity = p.city;
+  $("place-modal-title").textContent = `修正地点：${p.city}（${p.count} 张）`;
+  $("place-modal-hint").textContent =
+    "手机在室内/国外没有 GPS 信号时可能记下错误的基站位置（如埃及照片标成日本），在这里手动改回来。";
+  $("place-modal-input").value = p.city;
+  showModal("place-modal");
+}
+async function savePlaceRename() {
+  const dst = $("place-modal-input").value.trim();
+  if (!dst || dst === _editCity) { hideModal("place-modal"); return; }
+  const r = await api("/api/library/places/rename", { method: "POST", body: JSON.stringify({ from_city: _editCity, to_city: dst }) });
+  hideModal("place-modal");
+  toastMsg(`已把 ${r.updated} 张照片改标为「${r.city}」`);
+  if (state.city === _editCity) { state.city = dst; $("place-chip").innerHTML = `<span class="chip active" onclick="clearPlace()">📍 ${esc(dst)} ✕</span>`; }
+  loadPlaces(); loadMonths(); reloadGrid();
+}
+async function clearPlaceGroup() {
+  if (!confirm(`确定清除「${_editCity}」这组照片的地点标注吗？`)) return;
+  const r = await api("/api/library/places/rename", { method: "POST", body: JSON.stringify({ from_city: _editCity, to_city: "" }) });
+  hideModal("place-modal");
+  toastMsg(`已清除 ${r.updated} 张照片的地点`);
+  if (state.city === _editCity) clearPlace();
+  loadPlaces(); loadMonths();
+}
+function clearPlace() { state.city = ""; state.admin = ""; state.country = ""; $("place-chip").innerHTML = ""; reloadGrid(); loadMonths(); }
+const toastMsg = (m) => alert(m);
+
+/* ---------- 管理：导入 ---------- */
+async function loadImports() {
+  const rows = await api("/api/imports");
+  const tb = $("import-table").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const f of rows) {
+    const tr = document.createElement("tr");
+    const p = f.progress;
+    const pct = p && p.total ? Math.round(p.scanned / p.total * 100) : 0;
+    const running = p && (p.state === "scanning" || p.state === "ingesting" || p.state === "queued");
+    const stateCn = {queued: p && p.queue_pos ? `排队中（第 ${p.queue_pos} 位）` : "排队中",
+                     scanning: "扫描中", ingesting: "入库中", done: "完成", error: "出错"}[p?.state] || (p ? p.state : "待扫描");
+    tr.innerHTML = `
+      <td style="max-width:280px;word-break:break-all">${esc(f.path)}</td>
+      <td>${f.mode === "in_place" ? "原地索引" : "收编入库"}</td>
+      <td>${p ? (p.state === "queued" ? `<span style="font-size:12px;color:var(--muted)">等待前面的任务完成</span>`
+            : `<div class="prog-bar"><div style="width:${pct}%"></div></div>
+            <span style="font-size:12px;color:var(--muted)">${p.scanned}/${p.total}
+            · 入库 ${p.stored} · 重复 ${p.duplicates}</span>`) : "—"}</td>
+      <td>${p ? stateCn : "待扫描"}</td>
+      <td>
+        <button class="btn" onclick="rescanImport('${f.id}')">重新扫描</button>
+        ${running ? `<button class="btn danger" onclick="cancelImport('${f.id}')">停止</button>` : ""}
+        <button class="btn danger" onclick="removeImport('${f.id}')">移除</button>
+      </td>`;
+    tb.appendChild(tr);
+  }
+  if (rows.some(f => f.progress && ["queued", "scanning", "ingesting"].includes(f.progress.state))) {
+    setTimeout(() => { if (state.view === "manage") { loadImports(); loadStats(); } }, 2000);
+  }
+}
+
+async function startImport() {
+  const path = $("import-path").value.trim();
+  const mode = document.querySelector("input[name=import-mode]:checked").value;
+  if (!path) { alert("请填写文件夹路径"); return; }
+  try {
+    await jpost("/api/imports", { path, mode });
+    hideModal("import-modal");
+    $("import-path").value = "";
+    loadImports();
+  } catch (e) { alert("导入失败: " + e.message); }
+}
+
+async function rescanImport(id) { await jpost(`/api/imports/${id}/rescan`); loadImports(); }
+async function cancelImport(id) { await jpost(`/api/imports/${id}/cancel`); loadImports(); }
+
+async function removeImport(id) {
+  if (!confirm("移除这个导入文件夹？\n\n· 仅删除「不被其他导入目录覆盖」的照片索引\n  （不被覆盖的索引彻底删除，不进回收站，无法从程序内恢复）\n· 路径仍被其他导入目录覆盖的（如嵌套子目录），索引自动保留并改挂过去\n· 磁盘上的文件全部保留，不会删除")) return;
+  try {
+    const r = await jdel(`/api/imports/${id}`);
+    const removed = r.removed_assets || 0, kept = r.kept_assets || 0;
+    let msg = `已移除：${removed} 项索引删除（文件保留在磁盘）`;
+    if (kept > 0) msg += `\n${kept} 项因仍被其他导入目录覆盖而保留，已自动改挂到对应目录`;
+    alert(msg);
+  } catch (e) { alert("移除失败：" + (e.message || e)); }
+  loadImports(); loadStats();
+}
+
+/* ---------- 管理：设备 ---------- */
+async function loadDevices() {
+  const rows = await api("/api/system/devices");
+  const tb = $("device-table").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const d of rows) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(d.name)}${d.revoked ? "（已吊销）" : ""}</td>
+      <td>${d.platform}</td>
+      <td>${fmtTime(d.paired_at)}</td>
+      <td>${d.last_sync_at ? fmtTime(d.last_sync_at) : "从未"}</td>
+      <td>${d.revoked ? "" :
+        `<button class="btn danger" onclick="revokeDevice('${d.id}')">吊销</button>`}</td>`;
+    tb.appendChild(tr);
+  }
+}
+
+async function revokeDevice(id) {
+  if (!confirm("吊销后该设备将无法再同步，需要重新配对。确认？")) return;
+  await jpost(`/api/system/devices/${id}/revoke`);
+  loadDevices();
+}
+
+async function startPairing() {
+  const r = await jpost("/api/pair/start");
+  $("pair-code-text").textContent = r.code;
+  $("pair-code").style.display = "block";
+  setTimeout(() => $("pair-code").style.display = "none", 600000);
+}
+
+function fmtTime(iso) { return new Date(iso).toLocaleString("zh-CN", { hour12: false }); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g,
+  c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+/* ---------- 查看器 ---------- */
+let viewerList = [], viewerIdx = -1, slideshowTimer = null;
+const viewerVideoIds = new Set();   // 已知视频 id，幻灯片跳过用
+
+/* 用户偏好（localStorage 持久化） */
+let prefs = (() => {
+  try { return Object.assign({ interval: 5, skipVideos: true, loop: false },
+        JSON.parse(localStorage.getItem("pv_prefs") || "{}")); }
+  catch { return { interval: 5, skipVideos: true, loop: false }; }
+})();
+
+async function populateSettings() {
+  $("set-interval").value = prefs.interval;
+  $("set-skipvideo").checked = prefs.skipVideos;
+  $("set-loop").checked = prefs.loop;
+  try {   // 自动扫描开关/间隔存在服务端，所有浏览器共用
+    const s = await api("/api/system/settings");
+    $("set-autoscan").checked = s.auto_scan_enabled;
+    $("set-scaninterval").value = s.auto_scan_interval_min;
+    $("set-cluster").value = s.cluster_threshold;
+    $("set-minphotos").value = s.min_person_photos;
+    $("set-ailimit").value = s.ai_search_limit;
+    if (s.autostart_available) {
+      $("set-autostart").checked = s.autostart_enabled;
+    } else {
+      $("row-autostart").style.display = "none";  // 非 Windows 隐藏
+    }
+    // 备份存储位置
+    if (s.storage) {
+      $("set-storage-cur").textContent = s.storage.current + (s.storage.custom ? "（自定义）" : "（默认）");
+      if (s.storage.legacy && s.storage.legacy.length) {
+        $("set-storage-msg").textContent = "历史位置（旧照片仍从此处读取）：" + s.storage.legacy.join("；");
+      }
+    }
+    // 隐私空间状态：已设密码才显示「原密码」输入框
+    $("privacy-status-label").textContent = s.privacy_protected
+      ? "✅ 已启用密码保护（解锁后 30 分钟内可访问）"
+      : "⚠️ 未设置密码，隐藏内容任何人可见";
+    $("set-privacy-old").style.display = s.privacy_protected ? "inline-block" : "none";
+    // 登录密码状态
+    $("login-pwd-label").textContent = s.login_password_custom
+      ? "✅ 已自定义密码" : "当前使用初始密码，建议尽快修改";
+  } catch (e) { /* 读不到就用默认值 */ }
+}
+
+async function saveLoginPwd() {
+  const oldv = $("set-login-old").value.trim();
+  const newv = $("set-login-new").value.trim();
+  if (!newv || newv.length < 4) { alert("新密码至少 4 位"); return; }
+  try {
+    await jpost("/api/system/admin-password", { old_password: oldv, new_password: newv });
+    alert("登录密码已修改，下次登录请使用新密码");
+    $("set-login-old").value = ""; $("set-login-new").value = "";
+    populateSettings();
+  } catch (e) { alert("修改失败: " + e.message); }
+}
+
+async function saveStorageRoot() {
+  const path = $("set-storage-path").value.trim();
+  if (path && !confirm("确认把备份存储位置改为：\n" + path + "\n\n仅对新备份生效，历史照片位置不变。")) return;
+  if (!path && !confirm("确认恢复默认存储位置（data\\originals）？")) return;
+  try {
+    const r = await jput("/api/system/settings", { originals_root: path });
+    if (r.storage_error) { alert("修改失败：" + r.storage_error); return; }
+    alert("存储位置已更新，新备份将保存到：" + (r.storage ? r.storage.current : path));
+    $("set-storage-path").value = "";
+    populateSettings();
+  } catch (e) { alert("修改失败: " + e.message); }
+}
+
+/** 「恢复默认」小按钮：仅重置存储位置，不等统一保存。 */
+async function resetStorageRoot() {
+  if (!confirm("确认恢复默认存储位置（data\\originals）？\n\n仅对新备份生效，历史照片位置不变。")) return;
+  try {
+    const r = await jput("/api/system/settings", { originals_root: "" });
+    if (r.storage_error) { alert("修改失败：" + r.storage_error); return; }
+    alert("已恢复默认存储位置：" + (r.storage ? r.storage.current : "data\\originals"));
+    $("set-storage-path").value = "";
+    populateSettings();
+  } catch (e) { alert("修改失败: " + e.message); }
+}
+
+async function savePrivacyPwd() {
+  const prot = $("set-privacy-old").style.display !== "none";
+  const body = { password: $("set-privacy-new").value.trim() };
+  if (prot) body.old_password = $("set-privacy-old").value.trim();
+  if (!body.password || body.password.length < 4) { alert("密码至少 4 位"); return; }
+  try {
+    await jpost("/api/system/privacy-password", body);
+    alert("隐私密码已保存");
+    $("set-privacy-new").value = ""; $("set-privacy-old").value = "";
+    loadSettings();
+  } catch (e) { alert("保存失败: " + e.message); }
+}
+async function saveSettings() {
+  const it = parseInt($("set-interval").value, 10);
+  prefs = { interval: isNaN(it) ? 5 : Math.min(120, Math.max(1, it)),
+            skipVideos: $("set-skipvideo").checked,
+            loop: $("set-loop").checked };
+  localStorage.setItem("pv_prefs", JSON.stringify(prefs));
+  try {   // 自动扫描/人脸/AI/存储位置统一持久化到服务端
+    const th = parseFloat($("set-cluster").value);
+    const mp = parseInt($("set-minphotos").value, 10);
+    const al = parseInt($("set-ailimit").value, 10);
+    const body = {
+      auto_scan_enabled: $("set-autoscan").checked,
+      auto_scan_interval_min: parseInt($("set-scaninterval").value, 10) || 60,
+      cluster_threshold: isNaN(th) ? null : th,
+      min_person_photos: isNaN(mp) ? null : mp,
+      ai_search_limit: isNaN(al) ? null : al,
+      autostart_enabled: $("set-autostart").checked,
+    };
+    // 备份存储位置：填了才提交（空 = 不修改；恢复默认走「恢复默认」小按钮）
+    const stPath = $("set-storage-path").value.trim();
+    if (stPath) {
+      if (!confirm("同时把备份存储位置改为：\n" + stPath + "\n\n仅对新备份生效，历史照片位置不变。")) return;
+      body.originals_root = stPath;
+    }
+    const r = await jput("/api/system/settings", body);
+    if (r.storage_error) { alert("备份存储位置修改失败：" + r.storage_error); return; }
+    if (stPath) {
+      alert("备份存储位置已更新，新备份将保存到：" + (r.storage ? r.storage.current : stPath));
+      $("set-storage-path").value = "";
+    }
+    if (r.recluster_started)
+      alert("人脸相关设置已保存，正在后台按新设置重新聚类人物，\n几秒后到「👤 人物」页查看即可。");
+  } catch (e) { alert("设置保存失败：" + (e.message || e)); }
+  if (slideshowTimer) { stopSlideshow(); startSlideshow(); } // 应用新间隔
+  const tip = $("set-saved");
+  tip.style.display = "inline";
+  setTimeout(() => tip.style.display = "none", 2000);
+}
+
+async function openViewer(assetId) {
+  /* 从「包含这张照片的网格」构建前后导航列表，避免人物页/AI 搜索结果里
+     打开照片后，上一张/下一张跳到别的视图的照片 */
+  let cells = null;
+  for (const sel of ["#person-assets", "#grid", "#trash-grid", "#ai-grid"]) {
+    const list = [...document.querySelectorAll(sel + " .cell")];
+    if (list.some(c => c.dataset.id === assetId) && list.length) { cells = list; break; }
+  }
+  if (!cells) cells = [...document.querySelectorAll("#grid .cell, #trash-grid .cell")];
+  viewerList = cells.map(c => c.dataset.id);
+  viewerIdx = viewerList.indexOf(assetId);
+  await loadViewerAsset(assetId);
+}
+
+async function loadViewerAsset(assetId) {
+  const a = await api("/api/library/assets/" + assetId);
+  const i = viewerList.indexOf(assetId);
+  if (i >= 0) viewerIdx = i;
+  state.currentAsset = a;
+  $("viewer-stage").innerHTML = a.media_type === "video"
+    ? `<video controls autoplay src="/api/library/assets/${a.id}/file"></video>`
+    : `<img src="/api/library/assets/${a.id}/display" alt=""
+          onerror="this.onerror=null;this.src='/api/library/assets/${a.id}/thumbnail'">`;
+  $("viewer").classList.toggle("video-mode", a.media_type === "video");
+  renderInfo(a);
+  renderActions(a);
+  $("viewer").style.display = "block";
+}
+
+function stepViewer(delta) {
+  if (!viewerList.length || viewerList.length === 1) return;
+  let i = viewerIdx + delta;
+  if (i < 0) i = prefs.loop ? viewerList.length - 1 : 0;
+  if (i >= viewerList.length) i = prefs.loop ? 0 : viewerList.length - 1;
+  loadViewerAsset(viewerList[i]);
+}
+
+/* ---------- 幻灯片 ---------- */
+function updateSsBtn() {
+  const b = $("ss-btn");
+  if (b) b.textContent = slideshowTimer ? "⏸ 暂停幻灯片" : "▶ 幻灯片播放";
+}
+function startSlideshow() {
+  if (slideshowTimer || !viewerList.length) return;
+  slideshowTimer = setInterval(slideTick, Math.max(1, prefs.interval) * 1000);
+  updateSsBtn();
+}
+function stopSlideshow() {
+  if (slideshowTimer) { clearInterval(slideshowTimer); slideshowTimer = null; }
+  updateSsBtn();
+}
+function toggleSlideshow() { slideshowTimer ? stopSlideshow() : startSlideshow(); }
+function slideTick() {
+  /* 从当前位置向后找下一个；跳过视频时可循环多找一圈，全跳过则停止 */
+  const n = viewerList.length;
+  let i = viewerIdx, steps = 0;
+  do {
+    i = i + 1;
+    if (i >= n) {
+      if (!prefs.loop) { stopSlideshow(); return; }
+      i = 0;
+    }
+    steps++;
+  } while (prefs.skipVideos && viewerVideoIds.has(viewerList[i]) && steps <= n);
+  if (steps > n) { stopSlideshow(); return; }
+  loadViewerAsset(viewerList[i]);
+}
+
+async function renderInfo(a) {
+  const gpsRow = a.gps_lat != null && a.gps_lon != null
+    ? ["经纬度", `${a.gps_lat.toFixed(6)}, ${a.gps_lon.toFixed(6)}`] : null;
+  const exifRows = a.media_type === "photo" ? [
+    a.focal_length ? ["焦距", `${Math.round(a.focal_length * 10) / 10} mm`] : null,
+    a.f_number ? ["光圈", `f/${a.f_number}`] : null,
+    a.exposure ? ["快门", a.exposure + " s"] : null,
+    a.iso ? ["ISO", a.iso] : null,
+  ] : [];
+  const rows = [
+    ["文件名", a.name],
+    ["类型", { photo: "照片", video: "视频", screenshot: "截图",
+               screenrecord: "屏幕录制", other: "其他" }[a.kind] || a.kind],
+    ["拍摄时间", a.captured_at ? fmtTime(a.captured_at) : "未知"],
+    ["分辨率", a.width ? `${a.width} × ${a.height}` : "未知"],
+    a.duration_s ? ["时长", fmtDur(a.duration_s)] : null,
+    ["体积", (a.size / 1024**2).toFixed(2) + " MB"],
+    ["相机", a.camera_model || "未知"],
+    ...exifRows,
+    ["地点", a.place_poi || a.place_city ||
+      (a.gps_lat ? "有 GPS 坐标" : "无 GPS")],
+    gpsRow,
+  ].filter(Boolean);
+  $("info-panel").innerHTML = `<h3>${esc(a.name)}</h3>` +
+    rows.map(([k, v]) => `<div class="row"><b>${k}</b><span>${esc(v)}</span></div>`).join("");
+}
+
+async function renderActions(a) {
+  if (state.view === "trash-view") {
+    $("viewer-actions").innerHTML = `
+      <button onclick="restoreAsset()">♻️ 恢复</button>
+      <button onclick="purgeAsset()">清除索引记录</button>`;
+    return;
+  }
+  const isVideo = a.media_type === "video";
+  // 按媒体类型渲染按钮文案：视频不显示幻灯片，打开/下载/删除文案与视频属性一致
+  $("viewer-actions").innerHTML = `
+    ${isVideo ? "" : `<button id="ss-btn" onclick="toggleSlideshow()">▶ 幻灯片播放</button>`}
+    <button onclick="showAddAlbum('${a.id}')">${a.favorite ? "❤️" : "🤍"} 加入相册</button>
+    <button onclick="openAssetFolder()">📂 打开所在文件夹</button>
+    <button onclick="openWithDefault()">${isVideo ? "▶ 用默认播放器打开" : "🖼️ 默认图片查看器"}</button>
+    <button onclick="window.open('/api/library/assets/${a.id}/file?download=1')">⬇️ 下载${isVideo ? "视频" : "图片"}</button>
+    <button onclick="toggleHide(${!a.hidden})">${a.hidden ? "取消隐藏" : "🙈 隐藏"}</button>
+    <button onclick="trashAsset()">🗑 移入回收站</button>
+    <button onclick="deleteFileAsset()">❌ 删除${isVideo ? "视频" : "照片"}文件</button>`;
+  updateSsBtn();
+}
+
+/* 打开所在文件夹：在 Windows 资源管理器中打开该文件所在目录并选中文件 */
+async function openAssetFolder() {
+  const a = state.currentAsset;
+  if (!a) return;
+  try {
+    await jpost(`/api/library/assets/${a.id}/reveal`, {});
+  } catch (e) {
+    alert("打开失败：" + (e.message || e));
+  }
+}
+
+/* 用系统默认程序打开原文件（Windows 下即默认图片查看器） */
+async function openWithDefault() {
+  const a = state.currentAsset;
+  if (!a) return;
+  try {
+    await jpost(`/api/library/assets/${a.id}/open`, {});
+  } catch (e) {
+    alert("打开失败：" + (e.message || e));
+  }
+}
+
+/* ---------- 加入相册（统一入口：收藏=内置相册，多选清单即点即切换） ---------- */
+let addAlbumAssetId = null;
+let addAlbumMemberIds = new Set();
+let addAlbumChangedAlbums = new Set();
+
+async function showAddAlbum(assetId) {
+  addAlbumAssetId = assetId;
+  const [albums, member] = await Promise.all([
+    api("/api/library/albums"),
+    api("/api/library/assets/" + assetId + "/albums"),
+  ]);
+  addAlbumMemberIds = new Set(member.map(x => x.id));
+  renderAlbumPick(albums);
+  showModal("add-album-modal");
+}
+
+function renderAlbumPick(albums) {
+  const list = $("add-album-list");
+  list.innerHTML = "";
+  for (const a of albums) {
+    const isFav = a.id === FAV_ALBUM_ID;
+    const inAlbum = addAlbumMemberIds.has(a.id);
+    const div = document.createElement("div");
+    div.className = "album-pick-item";
+    div.onclick = () => toggleAlbumPick(a.id);
+    div.innerHTML = `<span class="pick-mark">${inAlbum ? "✅" : "⚪"}</span>` +
+      `<span class="pick-name">${isFav ? "❤️ " : "📁 "}${esc(a.name)}${isFav ? "（收藏）" : ""}</span>` +
+      `<span class="pick-count">${a.count} 项</span>`;
+    list.appendChild(div);
+  }
+}
+
+async function toggleAlbumPick(albumId) {
+  try {
+    if (addAlbumMemberIds.has(albumId)) {
+      await jdel(`/api/library/albums/${albumId}/assets/${addAlbumAssetId}`);
+      addAlbumMemberIds.delete(albumId);
+    } else {
+      await jpost(`/api/library/albums/${albumId}/assets`, { asset_id: addAlbumAssetId });
+      addAlbumMemberIds.add(albumId);
+    }
+    addAlbumChangedAlbums.add(albumId);
+    renderAlbumPick(await api("/api/library/albums"));
+    await refreshAssetBadge(addAlbumAssetId);
+  } catch (e) {
+    alert("操作失败：" + (e.message || e));
+  }
+}
+
+/* 相册归属变化后：更新查看器 ❤️ 按钮状态与网格缩略图角标 */
+async function refreshAssetBadge(assetId) {
+  const a = await api("/api/library/assets/" + assetId);
+  if (state.currentAsset && state.currentAsset.id === assetId) {
+    state.currentAsset = a;
+    renderActions(a);
+  }
+  const cell = $("grid").querySelector(`[data-id="${assetId}"]`);
+  if (cell) cell.replaceWith(makeCell(a));
+}
+
+/* 对话框关闭后：若当前视图的相册内容被改动（如在收藏页取消了收藏）则刷新 */
+function afterAddAlbumClosed() {
+  if (!addAlbumChangedAlbums.size) return;
+  if (state.currentAlbumId && addAlbumChangedAlbums.has(state.currentAlbumId)) reloadGrid();
+  if (state.view === "albums") loadAlbums();
+  addAlbumChangedAlbums.clear();
+}
+
+async function toggleHide(newValue) {
+  // 隐藏/取消隐藏属于隐私写操作：未解锁先过门禁，成功后继续
+  if (!privacyUnlocked()) { openPrivacyGate(() => toggleHide(newValue)); return; }
+  await jpost(`/api/library/assets/${state.currentAsset.id}/hide`, { value: newValue });
+  closeViewer();
+  reloadGrid();
+}
+
+/* ---------- 回收站 ---------- */
+async function loadTrash() {
+  const data = await api("/api/library/trash");
+  const grid = $("trash-grid");
+  grid.innerHTML = "";
+  $("trash-empty").style.display = data.items.length ? "none" : "block";
+  for (const a of data.items) {
+    const div = document.createElement("div");
+    div.className = "cell";
+    div.dataset.id = a.id;
+    div.onclick = () => openViewer(a.id);
+    const days = a.deleted_at
+      ? Math.max(0, 30 - Math.floor((Date.now() - new Date(a.deleted_at)) / 86400000))
+      : 30;
+    div.innerHTML = `<img loading="lazy" src="/api/library/assets/${a.id}/thumbnail" alt="">
+      <span class="video-badge">${days} 天后清理</span>`;
+    grid.appendChild(div);
+  }
+}
+
+async function trashAsset() {
+  if (!confirm("把这张照片移入回收站？\n\n只改索引标记，文件不动；30 天内可随时恢复。")) return;
+  await jdel(`/api/library/assets/${state.currentAsset.id}`);
+  closeViewer();
+  reloadGrid();
+  if (state.view === "trash-view") loadTrash();
+}
+
+async function restoreAsset() {
+  await jpost(`/api/library/assets/${state.currentAsset.id}/restore`);
+  closeViewer();
+  loadTrash();
+  alert("已恢复");
+}
+
+async function purgeAsset() {
+  if (!confirm("从图库中彻底移除这条索引记录？\n\n磁盘文件不会删除，此操作不可恢复（恢复需重新导入/扫描）。")) return;
+  await jpost(`/api/library/assets/${state.currentAsset.id}/purge`);
+  closeViewer();
+  loadTrash();
+}
+
+async function emptyTrash() {
+  if (!confirm("清空回收站？\n\n只清除索引记录，磁盘文件不会删除；此操作不可恢复。")) return;
+  const r = await jpost("/api/library/trash/empty");
+  alert(`已清除 ${r.count} 项索引记录（文件保留在磁盘）`);
+  loadTrash();
+  loadStats();
+}
+
+async function deleteFileAsset() {
+  const a = state.currentAsset;
+  const unc = a.folder && a.folder.startsWith("\\\\");
+  const msg = unc
+    ? "真的要删除这个文件吗？\n\n该文件在 NAS（网络磁盘）上，系统回收站不适用于网络路径，\n删除后文件将被永久删除，不可恢复！"
+    : "真的要删除这个文件吗？\n\n文件将被移入 Windows 系统回收站（可从系统回收站还原）。\n同时该照片的索引记录会从图库中删除。";
+  if (!confirm(msg)) return;
+  if (!unc && !confirm("再次确认：删除文件 " + a.name + " ？")) return;
+  // 关键：先卸载查看器里的 <video>——播放器会持续预取并占住服务端文件句柄，
+  // 不先断开的话，删除会因句柄未释放而失败（错误码 32）
+  const v = document.querySelector("#viewer-stage video");
+  if (v) { try { v.pause(); } catch (e) {} v.removeAttribute("src"); v.load(); }
+  try {
+    await jpost(`/api/library/assets/${a.id}/delete-file`, {});
+  } catch (e) { alert("删除失败：" + (e.message || e)); return; }
+  closeViewer();
+  reloadGrid();
+  loadStats();
+}
+
+function closeViewer() {
+  stopSlideshow();
+  $("viewer").style.display = "none";
+  $("viewer-stage").innerHTML = "";
+}
+
+/* 查看器键盘操作：ESC 关闭，←/→ 切换，空格 启停幻灯片；点击图片外空白处也可关闭 */
+document.addEventListener("keydown", e => {
+  if ($("viewer").style.display !== "block") return;
+  if (e.key === "Escape") closeViewer();
+  else if (e.key === "ArrowLeft") stepViewer(-1);
+  else if (e.key === "ArrowRight") stepViewer(1);
+  else if (e.key === " ") { e.preventDefault(); toggleSlideshow(); }
+});
+$("viewer-stage").addEventListener("click", e => { if (e.target === e.currentTarget) closeViewer(); });
+
+/* ---------- 对话框 ---------- */
+function showModal(id) { $(id).style.display = "flex"; }
+function hideModal(id) {
+  $(id).style.display = "none";
+  if (id === "add-album-modal") afterAddAlbumClosed();
+}
+document.querySelectorAll(".modal-bg").forEach(el =>
+  el.addEventListener("click", e => {
+    if (e.target === el) {
+      el.style.display = "none";
+      if (el.id === "add-album-modal") afterAddAlbumClosed();
+    }
+  }));
+
+/* ---------- 无限滚动 ---------- */
+window.addEventListener("scroll", () => {
+  if (innerHeight + scrollY >= document.body.scrollHeight - 500
+      && state.cursor && !loadingPage) {
+    loadingPage = true;
+    loadPage().finally(() => loadingPage = false);
+  }
+});
+
+/* ---------- 启动 ---------- */
+if (token) {
+  $("app").style.display = "block";
+  boot();
+} else {
+  showLogin();
+}
+</script>
+</body>
+</html>

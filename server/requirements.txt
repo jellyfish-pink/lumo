@@ -1,0 +1,10 @@
+# PhotoVault Windows 服务端 v1 依赖
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic-settings>=2.0
+pillow>=10.0
+pillow-heif>=0.3        # HEIC/HEIF 支持（iPhone 照片）
+exifread>=3.0
+python-multipart>=0.0.9
+pystray>=0.19; sys_platform == "win32"   # 系统托盘（可选）

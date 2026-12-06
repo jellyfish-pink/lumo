@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 拾光集 Lumo 图标：奶油暖底上的两张拍立得，暖阳软山与小爱心 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- back polaroid -->
+    <group android:rotation="8" android:pivotX="58" android:pivotY="50">
+        <path android:fillColor="#F0DBBA" android:pathData="M43,26 L73,26 A5,5 0 0,1 78,31 L78,69 A5,5 0 0,1 73,74 L43,74 A5,5 0 0,1 38,69 L38,31 A5,5 0 0,1 43,26 Z"/>
+    </group>
+    <!-- front polaroid -->
+    <group android:rotation="-6" android:pivotX="53" android:pivotY="56">
+        <path android:fillColor="#FFFFFF" android:pathData="M38,32 L68,32 A5,5 0 0,1 73,37 L73,75 A5,5 0 0,1 68,80 L38,80 A5,5 0 0,1 33,75 L33,37 A5,5 0 0,1 38,32 Z"/>
+        <path android:fillColor="#F7C99C" android:pathData="M40.5,35 L65.5,35 A2.5,2.5 0 0,1 68,37.5 L68,56.5 A2.5,2.5 0 0,1 65.5,59 L40.5,59 A2.5,2.5 0 0,1 38,56.5 L38,37.5 A2.5,2.5 0 0,1 40.5,35 Z"/>
+        <path android:fillColor="#E5A15C" android:pathData="M55.5,41 A4.5,4.5 0 1,1 64.5,41 A4.5,4.5 0 1,1 55.5,41 Z"/>
+        <path android:fillColor="#DEAE7C" android:pathData="M38,59 L38,53 L47,48 L56,55 L64,50 L68,54 L68,59 Z"/>
+        <path android:fillColor="#C48954" android:pathData="M38,59 L38,57 L49,52 L60,58 L68,54 L68,59 Z"/>
+        <path android:fillColor="#E48A76" android:pathData="M53,73.5 C50.0,71.1 50.3,68.8 51.65,68.8 C52.4,68.8 53,69.25 53,69.85 C53,69.25 53.6,68.8 54.35,68.8 C55.7,68.8 56.0,71.1 53,73.5 Z"/>
+    </group>
+</vector>

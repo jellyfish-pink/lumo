@@ -1,0 +1,62 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 运行数据（照片库、缓存、地理缓存等，绝不入库）
+data/
+server.log
+*.db
+*.db-wal
+*.db-shm
+
+# 构建产物（PyInstaller / Gradle）
+dist*/
+build*/
+pkg*/
+*.spec.bak
+
+# 历史安装包 / APK / 日志（仓库只放源码）
+*.apk
+*.zip
+*.log
+Lumo-*/
+PhotoVault-*/
+Lumo-Upgrade-*/
+PhotoVault-Upgrade-*/
+Lumo-PC-*/
+PhotoVault-PC-*/
+
+# 临时诊断脚本
+diag_*.py
+regen_*.py
+probe_*.py
+smoke_*.log
+
+# AI 模型（体积原因不进 git，首次启动自动下载，见 README）
+server/models/ai/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.log
+android/.idea/
+android/captures/
+*.jks
+*.keystore
+
+# IDE
+.idea/
+.vscode/
+
+# 临时调试脚本与内部升级笔记
+served_*.html
+test_dbg_*.py
+test_e2e_*.py
+test_coverage_*.py
+test_cleanup_strays.py
+test_recluster.py
+upgrade_notes_*.txt
