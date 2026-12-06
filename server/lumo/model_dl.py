@@ -27,7 +27,7 @@ OPENCV_ZOO = "https://github.com/opencv/opencv_zoo/raw/main/models"
 # raw.githubusercontent.com 只会返回 LFS 指针文本。
 # Chinese-CLIP 等自导出模型放项目 Release；发布时替换为实际地址，
 # 或用环境变量 LUMO_MODEL_BASE 覆盖。
-_DEFAULT_RELEASE_BASE = "https://github.com/lumo-app/lumo/releases/download/models-v1/"
+_DEFAULT_RELEASE_BASE = "https://github.com/jellyfish-pink/lumo/releases/download/models-v1/"
 
 _MODEL_SPECS: dict[str, str] = {
     # OpenCV Zoo 官方（Apache-2.0），下载后重命名为本地约定名
