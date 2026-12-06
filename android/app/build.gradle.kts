@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.photovault.app"
+    namespace = "com.lumo.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.photovault.app"
+        applicationId = "com.lumo.app"
         minSdk = 26          // Android 8.0+，WorkManager/MediaStore API 覆盖良好
         targetSdk = 35
-        versionCode = 40
-        versionName = "1.0.0"
+        versionCode = 41
+        versionName = "1.0.1"
     }
 
     buildTypes {

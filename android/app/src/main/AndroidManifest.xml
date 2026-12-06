@@ -35,12 +35,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 配对二维码：photovault://pair?host=..&port=..&code=.. -->
+            <!-- 配对二维码：lumo://pair?host=..&port=..&code=.. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="photovault" android:host="pair" />
+                <data android:scheme="lumo" android:host="pair" />
             </intent-filter>
         </activity>
 

@@ -5,7 +5,7 @@ __pycache__/
 .pytest_cache/
 
 # 运行数据（照片库、缓存、地理缓存等，绝不入库）
-data/
+server/data/
 server.log
 *.db
 *.db-wal

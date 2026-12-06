@@ -8,8 +8,8 @@ from PIL import Image
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from photovault import ingest, models
-from photovault.config import settings
+from lumo import ingest, models
+from lumo.config import settings
 
 
 def make_session(tmp_path: Path):

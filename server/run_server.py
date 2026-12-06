@@ -41,8 +41,8 @@ _fix_noconsole_streams()
 
 import uvicorn  # noqa: E402
 
-from photovault.config import settings  # noqa: E402
-from photovault.main import app  # noqa: E402
+from lumo.config import settings  # noqa: E402
+from lumo.main import app  # noqa: E402
 
 
 def main() -> int:
@@ -61,7 +61,7 @@ def main() -> int:
     signal.signal(signal.SIGTERM, _shutdown)
 
     if not args.no_tray and sys.platform == "win32":
-        from photovault.tray import start_tray
+        from lumo.tray import start_tray
         start_tray(on_exit=_shutdown)
 
     print(f"拾光集 Lumo 服务启动: http://127.0.0.1:{args.port}/  (数据目录: {settings.data_dir})")

@@ -27,7 +27,7 @@ python -m venv .venv
 .venv/Scripts/python run_server.py
 ```
 
-浏览器访问 http://127.0.0.1:8765，首次登录密码 `photovault`，**登录后请立即修改**。
+浏览器访问 http://127.0.0.1:8765，首次登录密码 `lumo`，**登录后请立即修改**。
 
 ### Android App
 
@@ -43,7 +43,7 @@ gradle assembleDebug
 ### WebDAV 直连（FolderSync 示例）
 
 - 服务器：`http://<电脑IP>:8765/dav`
-- 用户名：任意（建议 `photovault`）
+- 用户名：任意（建议 `lumo`）
 - 密码：Web 管理密码
 - 上传的文件自动按拍摄时间归档、哈希去重后进图库
 
@@ -57,7 +57,7 @@ python download_models.py --list   # 查看下载清单
 python download_models.py          # 执行下载
 ```
 
-模型下载失败不影响照片备份与浏览，仅 AI 搜索与人脸功能暂不可用，补齐后重启生效。自导出的 Chinese-CLIP 模型默认从项目 GitHub Release 下载，可用环境变量 `PHOTOVAULT_MODEL_BASE` 指向其他地址。
+模型下载失败不影响照片备份与浏览，仅 AI 搜索与人脸功能暂不可用，补齐后重启生效。自导出的 Chinese-CLIP 模型默认从项目 GitHub Release 下载，可用环境变量 `LUMO_MODEL_BASE` 指向其他地址。
 
 | 文件 | 来源 / 许可 |
 |---|---|
@@ -71,7 +71,7 @@ python download_models.py          # 执行下载
 
 ```
 server/    PC 服务端（FastAPI + SQLite + ONNX Runtime）
-  photovault/    业务代码
+  lumo/    业务代码
   models/        AI 模型（自动下载）与地理数据（随仓库）
   static/        网页端（单文件 SPA）
   tests/         入库管线冒烟测试

@@ -5,16 +5,16 @@
     python download_models.py --list     # 只列出将要下载的文件和地址
 
 自导出的 Chinese-CLIP 模型默认从项目 GitHub Release 下载，
-可用环境变量 PHOTOVAULT_MODEL_BASE 覆盖，例如：
-    set PHOTOVAULT_MODEL_BASE=https://github.com/<owner>/lumo/releases/download/models-v1/
+可用环境变量 LUMO_MODEL_BASE 覆盖，例如：
+    set LUMO_MODEL_BASE=https://github.com/<owner>/lumo/releases/download/models-v1/
 """
 from __future__ import annotations
 
 import argparse
 import os
 
-from photovault.model_dl import _MODEL_SPECS, _url_for, ensure_models
-from photovault.ai import MODELS_DIR
+from lumo.model_dl import _MODEL_SPECS, _url_for, ensure_models
+from lumo.ai import MODELS_DIR
 
 
 def main() -> int:
@@ -35,7 +35,7 @@ def main() -> int:
     result = ensure_models(background=False)
     if result["error"]:
         print("部分失败:", result["error"])
-        print("提示：可设 PHOTOVAULT_MODEL_BASE 指向其他 Release 地址后重试。")
+        print("提示：可设 LUMO_MODEL_BASE 指向其他 Release 地址后重试。")
         return 1
     print(f"完成 {result['done']}/{result['total']}，重启 Lumo 后 AI 功能生效。")
     return 0

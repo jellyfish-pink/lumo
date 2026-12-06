@@ -6,8 +6,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from photovault import ingest, models, trash
-from photovault.config import settings
+from lumo import ingest, models, trash
+from lumo.config import settings
 from tests.test_ingest import make_photo, make_session
 
 
