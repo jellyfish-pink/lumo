@@ -18,7 +18,15 @@
 
 ## 快速开始
 
-### PC 服务端
+### Windows 一键包（推荐，无需安装任何环境）
+
+1. 到 [Releases](https://github.com/jellyfish-pink/lumo/releases) 下载 `Lumo-PC-v1.14.12-Windows.zip`（约 380MB，已内置全部 AI 模型，解压即用）
+2. 解压到任意目录（如 `D:\Lumo`）
+3. 双击运行 `Lumo.exe`（首次运行如出现 SmartScreen 提示，点「更多信息 → 仍要运行」）
+4. 浏览器打开 http://127.0.0.1:8765 ，首次登录密码 `lumo`，**登录后请立即修改**
+5. 手机装 App：在 Releases 下载 `Lumo-1.0.1.apk` 安装；网页「设置 → 已配对设备」点「生成配对码」（10 分钟有效），App 内输入电脑 IP 和配对码完成配对，选好相册即开始自动备份
+
+### 从源码运行（开发者）
 
 ```bash
 cd server
@@ -29,7 +37,7 @@ python -m venv .venv
 
 浏览器访问 http://127.0.0.1:8765，首次登录密码 `lumo`，**登录后请立即修改**。
 
-### Android App
+### Android App（源码构建）
 
 `android/` 目录为标准 Android 工程（Gradle 构建）：
 
