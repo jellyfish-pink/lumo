@@ -252,7 +252,7 @@ def list_albums(db: Session = Depends(get_db), _: None = Depends(require_viewer)
     # 收藏固定排在第一位
     fav_count = db.scalar(select(sa_func.count(Asset.id)).where(
         Asset.favorite.is_(True), Asset.trashed.is_(False))) or 0
-    fav_cover = db.execute(_fav_assets_stmt().order_by(
+    fav_cover = db.execute(_fav_assets_stmt().with_only_columns(Asset.id).order_by(
         Asset.captured_at.desc().nullslast()).limit(1)).scalar_one_or_none()
     result = [{"id": FAV_ALBUM_ID, "name": "收藏", "type": "favorites",
                "count": fav_count, "cover_id": fav_cover}]
