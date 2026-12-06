@@ -71,7 +71,7 @@ python download_models.py          # 执行下载
 |---|---|
 | face_detection_yunet.onnx | [OpenCV Zoo](https://github.com/opencv/opencv_zoo) · Apache-2.0 |
 | face_recognition_sface.onnx | [OpenCV Zoo](https://github.com/opencv/opencv_zoo) · Apache-2.0 |
-| ccip_text.onnx / vision_model_quantized.onnx | 基于 [OFA-Sys/Chinese-CLIP](https://github.com/OFA-Sys/Chinese-CLIP) 合并导出，遵循其原许可 |
+| ccip_text.onnx | [OFA-Sys/Chinese-CLIP](https://github.com/OFA-Sys/Chinese-CLIP) ViT-B/16 双塔导出 · Apache-2.0 |
 | models/geo/cities.tsv | [GeoNames](https://www.geonames.org/) · CC-BY 4.0 |
 | models/geo/adm_cn.json | 基于阿里 [DataV.GeoAtlas](http://datav.aliyun.com/portal/school/atlas/area_selector) 简化生成，仅供学习研究 |
 
