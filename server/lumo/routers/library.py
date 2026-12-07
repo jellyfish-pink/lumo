@@ -313,7 +313,7 @@ class AlbumAddBody(BaseModel):
 
 @router.post("/albums/{album_id}/assets")
 def add_to_album(album_id: str, body: AlbumAddBody,
-                 db: Session = Depends(get_db), _: None = Depends(require_session)) -> dict:
+                 db: Session = Depends(get_db), _: None = Depends(require_viewer)) -> dict:
     if album_id == FAV_ALBUM_ID:   # 加入收藏 = 收藏标记
         asset = db.get(Asset, body.asset_id)
         if asset is None:
@@ -335,7 +335,7 @@ def add_to_album(album_id: str, body: AlbumAddBody,
 
 @router.delete("/albums/{album_id}/assets/{asset_id}")
 def remove_from_album(album_id: str, asset_id: str,
-                      db: Session = Depends(get_db), _: None = Depends(require_session)) -> dict:
+                      db: Session = Depends(get_db), _: None = Depends(require_viewer)) -> dict:
     if album_id == FAV_ALBUM_ID:   # 从收藏移除 = 取消收藏
         asset = db.get(Asset, asset_id)
         if asset is not None:
