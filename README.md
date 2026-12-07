@@ -20,7 +20,7 @@
 
 ### Windows 一键包（推荐，无需安装任何环境）
 
-1. 到 [Releases](https://github.com/jellyfish-pink/lumo/releases) 下载 `Lumo-PC-v1.14.12-Windows.zip`（约 380MB，已内置全部 AI 模型，解压即用）
+1. 到 [Releases](https://github.com/jellyfish-pink/lumo/releases) 下载 `Lumo-PC-v1.14.13-Windows.zip`（约 380MB，已内置全部 AI 模型，解压即用）
 2. 解压到任意目录（如 `D:\Lumo`）
 3. 双击运行 `Lumo.exe`（首次运行如出现 SmartScreen 提示，点「更多信息 → 仍要运行」）
 4. 浏览器打开 http://127.0.0.1:8765 ，首次登录密码 `lumo`，**登录后请立即修改**
